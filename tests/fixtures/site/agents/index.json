@@ -202,6 +202,29 @@
                     "markdown": "/agents/dockable/concepts/model.md"
                 },
                 {
+                    "path": "guides/persistence",
+                    "title": "Persistence",
+                    "description": "Save the layout and restore it on reload.",
+                    "section": "Guides",
+                    "api": false,
+                    "url": "/dockable/docs/guides/persistence/",
+                    "markdown": "/agents/dockable/guides/persistence.md",
+                    "frameworkMarkdown": {
+                        "react": "/agents/dockable/guides/persistence.react.md",
+                        "vue": "/agents/dockable/guides/persistence.vue.md",
+                        "angular": "/agents/dockable/guides/persistence.angular.md"
+                    }
+                },
+                {
+                    "path": "api/root",
+                    "title": "Root",
+                    "description": "The root primitive.",
+                    "section": "API: primitives (@fragiola/dockable-react)",
+                    "api": true,
+                    "url": "/dockable/docs/api/root/",
+                    "markdown": "/agents/dockable/api/root.md"
+                },
+                {
                     "path": "api/tab",
                     "title": "Tab",
                     "description": "The tab primitive: a button in a tabset's strip.",
@@ -209,6 +232,15 @@
                     "api": true,
                     "url": "/dockable/docs/api/tab/",
                     "markdown": "/agents/dockable/api/tab.md"
+                },
+                {
+                    "path": "api/angular",
+                    "title": "Angular directives",
+                    "description": "The same primitives for Angular, and how each React prop maps onto inputs and outputs.",
+                    "section": "API: Angular (@fragiola/dockable-angular)",
+                    "api": true,
+                    "url": "/dockable/docs/api/angular/",
+                    "markdown": "/agents/dockable/api/angular.md"
                 },
                 {
                     "path": "api/model",
@@ -227,6 +259,13 @@
                     "description": "An editor with side panels.",
                     "level": "apps",
                     "url": "/dockable/examples/ide/"
+                },
+                {
+                    "id": "popout",
+                    "title": "Popout windows",
+                    "description": "Move a tab into its own browser window.",
+                    "level": "popouts",
+                    "url": "/dockable/examples/popout/"
                 }
             ],
             "components": []
@@ -272,6 +311,80 @@
                 }
             ],
             "examples": [],
+            "components": []
+        },
+        {
+            "slug": "tree",
+            "title": "Tree",
+            "description": "A headless tree view: selection, checkboxes, rename and async loading.",
+            "kind": "library",
+            "packages": [
+                {
+                    "name": "@fragiola/tree",
+                    "role": "core"
+                },
+                {
+                    "name": "@fragiola/tree-react",
+                    "role": "adapter",
+                    "framework": "react"
+                },
+                {
+                    "name": "@fragiola/tree-vue",
+                    "role": "adapter",
+                    "framework": "vue"
+                }
+            ],
+            "frameworks": ["react", "vue"],
+            "repository": "https://github.com/fragiola/tree",
+            "keywords": ["tree view", "file explorer"],
+            "docs": "/tree/docs/",
+            "pages": [
+                {
+                    "path": "guides/async-loading",
+                    "title": "Async loading",
+                    "description": "Load the children of a folder when it opens.",
+                    "section": "Guides",
+                    "api": false,
+                    "url": "/tree/docs/guides/async-loading/",
+                    "markdown": "/agents/tree/guides/async-loading.md"
+                },
+                {
+                    "path": "api/item",
+                    "title": "Item",
+                    "description": "One row of the tree.",
+                    "section": "API: primitives (@fragiola/tree-react, @fragiola/tree-vue)",
+                    "api": true,
+                    "url": "/tree/docs/api/item/",
+                    "markdown": "/agents/tree/api/item.md"
+                },
+                {
+                    "path": "api/toggle",
+                    "title": "Toggle",
+                    "description": "The button that opens a folder.",
+                    "section": "API: primitives",
+                    "api": true,
+                    "url": "/tree/docs/api/toggle/",
+                    "markdown": "/agents/tree/api/toggle.md"
+                },
+                {
+                    "path": "api/vue",
+                    "title": "Vue components",
+                    "description": "The same primitives for Vue.",
+                    "section": "API: primitives (@fragiola/tree-react, @fragiola/tree-vue)",
+                    "api": true,
+                    "url": "/tree/docs/api/vue/",
+                    "markdown": "/agents/tree/api/vue.md"
+                }
+            ],
+            "examples": [
+                {
+                    "id": "async-loading",
+                    "title": "Async loading",
+                    "description": "Folders that load their children from a server.",
+                    "level": "data",
+                    "url": "/tree/examples/async-loading/"
+                }
+            ],
             "components": []
         }
     ]

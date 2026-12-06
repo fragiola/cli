@@ -9,6 +9,13 @@ export const kindField = z
         'Which kind to include: "registry" for Fragiola UI (source code copied with the shadcn CLI), "library" for the npm libraries (@fragiola/dockable, …), or "all" (the default).',
     );
 
+export const kindOnlyField = z
+    .enum(["registry", "library"])
+    .optional()
+    .describe(
+        'When a name is both a library and a Fragiola UI component ("dockable", "gantt"): "library" for the npm library alone, "registry" for the Fragiola UI component alone. Default: both.',
+    );
+
 export const groupField = z
     .enum(componentGroups)
     .optional()
@@ -21,6 +28,20 @@ export const projectField = z
     .describe(
         'A project slug from list_projects ("ui", "dockable", "data-grid", "grid-layout", …) or one of its package names.',
     );
+
+export const frameworkField = z
+    .string()
+    .min(1)
+    .optional()
+    .describe(
+        'The project\'s framework ("react", "vue", "angular", "svelte"): the answer is then for that framework alone. An adapter package given as the project ("@fragiola/dockable-vue") says it too.',
+    );
+
+export const projectFilterField = z
+    .string()
+    .min(1)
+    .optional()
+    .describe('Only this project ("ui", "dockable", …).');
 
 export const limitField = z
     .number()

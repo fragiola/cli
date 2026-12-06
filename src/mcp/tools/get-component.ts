@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Catalog, Resolved } from "../../content/catalog.ts";
 import { ContentError } from "../../content/errors.ts";
 import type { AgentIndex } from "../../content/schema.ts";
+import { kindOnlyField } from "../fields.ts";
 import {
     formatComponent,
     formatError,
@@ -66,7 +67,7 @@ export function registerGetComponent(
         {
             title: "Get Fragiola components",
             description:
-                'Details of one or more components or libraries by name. A Fragiola UI component ("select", "@fragiola/select") returns its add command, dependencies, files and docs; include_code adds its source. A library ("dockable", "@fragiola/dockable-react") returns its packages, install command and API index. "<library>/<page>" ("dockable/tab") returns that API page. A name that is both shows both.',
+                'Details of one or more components or libraries by name. A Fragiola UI component ("select", "@fragiola/select") returns its add command, dependencies, files and docs; include_code adds its source. A library ("dockable", "@fragiola/dockable-react") returns its packages, install command and API index. "<library>/<page>" ("dockable/tab") returns that API page. A name that is both shows both; kind keeps one.',
             inputSchema: z.object({
                 names: z
                     .array(z.string().min(1))
@@ -80,24 +81,36 @@ export function registerGetComponent(
                     .describe(
                         "For Fragiola UI components, include the full source of their files (default false).",
                     ),
+                kind: kindOnlyField,
             }),
             annotations: { readOnlyHint: true, openWorldHint: true },
         },
-        tool("get_component", async ({ names, include_code }) => {
+        tool("get_component", async ({ names, include_code, kind }) => {
             const index = await catalog.index();
             const sections: string[] = [];
             const missing: string[] = [];
             for (const name of names) {
                 // One failing name never hides the others' results.
                 try {
-                    const found = await catalog.resolve(name);
-                    if (found.length === 0) {
+                    const all = await catalog.resolve(name);
+                    if (all.length === 0) {
                         missing.push(name);
                         continue;
                     }
-                    if (found.length > 1) {
+                    const found = kind
+                        ? all.filter((match) => match.project.kind === kind)
+                        : all;
+                    const other = kind === "library" ? "registry" : "library";
+                    if (kind && found.length < all.length) {
+                        // The other kind is named, not shown.
                         sections.push(
-                            `"${name}" names ${found.length} things, in both kinds. Each is shown below: use the one the task needs.`,
+                            found.length === 0
+                                ? `"${name}" is not a ${kind === "library" ? "library" : "Fragiola UI component"}. It is a ${other === "library" ? "library (npm packages)" : "Fragiola UI component (source code)"}: get_component { names: ["${name}"], kind: "${other}" }.`
+                                : `"${name}" is also a ${other === "library" ? "library (npm packages)" : "Fragiola UI component (source code)"}, not shown: get_component { names: ["${name}"], kind: "${other}" }.`,
+                        );
+                    } else if (found.length > 1) {
+                        sections.push(
+                            `"${name}" names ${found.length} things, in both kinds. Each is shown below: use the one the task needs (kind keeps one).`,
                         );
                     }
                     for (const match of found) {

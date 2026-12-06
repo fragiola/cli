@@ -11,7 +11,7 @@ import {
     formatSearch,
     installCommands,
     libraryInstalls,
-    pagePackage,
+    pagePackages,
     paginate,
 } from "../../src/mcp/format.ts";
 
@@ -94,14 +94,17 @@ describe("helpers", () => {
         );
     });
 
-    it("names the package an API page documents", () => {
-        expect(pagePackage(library, library.pages[0])).toBe(
+    it("names the packages an API page documents", () => {
+        expect(pagePackages(library, library.pages[0])).toEqual([
             "@fragiola/dockable-react",
-        );
-        expect(pagePackage(library, library.pages[1])).toBe(
+        ]);
+        expect(pagePackages(library, library.pages[1])).toEqual([
             "@fragiola/dockable",
-        );
-        expect(pagePackage(library, undefined)).toBe("@fragiola/dockable");
+        ]);
+        // a page that is not API documentation is the library's: its core
+        expect(pagePackages(library, undefined)).toEqual([
+            "@fragiola/dockable",
+        ]);
     });
 });
 
@@ -161,7 +164,9 @@ describe("formatSearch", () => {
         );
         expect(
             formatSearch("zz", [], { offset: 0, limit: 10 }, undefined),
-        ).toContain('No Fragiola components or docs pages match "zz"');
+        ).toContain(
+            'No Fragiola components, docs pages, projects or examples match "zz"',
+        );
     });
 });
 

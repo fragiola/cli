@@ -112,16 +112,18 @@ It speaks MCP over stdio. Nothing but the protocol is written to stdout. Logs go
 
 ### Tools
 
-| tool                    | answers                                                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `get_fragiola_overview` | what Fragiola is, the two kinds, every project. Start here                                                                                                   |
-| `list_projects`         | the projects, their kind, packages and how to install each                                                                                                   |
-| `list_components`       | Fragiola UI components and the libraries' API entries, filtered by kind, project or group, paginated                                                         |
-| `search_fragiola`       | fuzzy search over components and every docs page                                                                                                             |
-| `get_component`         | details of named components or libraries; `include_code` returns a UI component's source                                                                     |
-| `get_docs`              | a project's page list, or one page as Markdown                                                                                                               |
-| `get_api`               | a library's API reference pages                                                                                                                              |
-| `get_install_command`   | the exact commands: the `components.json` registry and `shadcn add` for UI, one `npm install <adapter>` per framework for libraries (`framework` narrows it) |
+| tool                    | answers                                                                                                                                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_fragiola_overview` | what Fragiola is, the two kinds, every project. Start here                                                                                                                          |
+| `list_projects`         | the projects, their kind, packages and how to install each                                                                                                                          |
+| `list_components`       | Fragiola UI components and the libraries' API entries, filtered by kind, project or group, paginated                                                                                |
+| `search_fragiola`       | search over the projects, components, every docs page and the examples, by one or several words (`project` and `kind` narrow it)                                                    |
+| `get_component`         | details of named components or libraries; `include_code` returns a UI component's source; `kind` keeps one when a name is both a library and a UI component                         |
+| `get_docs`              | a project's page list (`section` keeps one section), or one page as Markdown (`framework`: that framework alone; `heading`: one part of the page)                                   |
+| `get_api`               | a library's API reference pages (`framework`: that adapter's pages and code; `heading`: one part of a page)                                                                         |
+| `get_install_command`   | the exact commands: the `components.json` registry and `shadcn add` for UI, one `npm install <adapter>` per framework for libraries (`framework` narrows it, `kind` keeps one kind) |
+
+An agent working in one framework passes `framework` (`react`, `vue`, `angular`, `svelte`) to `get_docs`, `get_api` and `get_install_command`: pages come with that framework's code alone, the API list with that adapter's pages, and a library with no adapter for it says so. An adapter package as the project (`@fragiola/dockable-vue`) says the framework too.
 
 The server also sends `instructions` at initialize, so the agent knows the two kinds before it
 calls anything.

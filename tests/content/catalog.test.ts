@@ -18,13 +18,13 @@ describe("projects", () => {
     it("lists every project, or one kind", async () => {
         expect(
             (await catalog.projects()).map((project) => project.slug),
-        ).toEqual(["ui", "dockable", "grid-layout"]);
+        ).toEqual(["ui", "dockable", "grid-layout", "tree"]);
         expect(
             (await catalog.projects("registry")).map((project) => project.slug),
         ).toEqual(["ui"]);
         expect(
             (await catalog.projects("library")).map((project) => project.slug),
-        ).toEqual(["dockable", "grid-layout"]);
+        ).toEqual(["dockable", "grid-layout", "tree"]);
     });
 
     it("finds a project by slug or package, and lists the others when it cannot", async () => {
@@ -48,13 +48,18 @@ describe("entries", () => {
         const ui = entries.filter((entry) => entry.kind === "registry");
         const libraries = entries.filter((entry) => entry.kind === "library");
         expect(ui).toHaveLength(6);
-        // dockable: its two API pages; grid-layout has none, so it is listed once, as its package.
+        // dockable and tree: their API pages; grid-layout has none, so it is listed once, as its package.
         expect(
             libraries.map((entry) => [entry.project.slug, entry.page?.path]),
         ).toEqual([
+            ["dockable", "api/root"],
             ["dockable", "api/tab"],
+            ["dockable", "api/angular"],
             ["dockable", "api/model"],
             ["grid-layout", undefined],
+            ["tree", "api/item"],
+            ["tree", "api/toggle"],
+            ["tree", "api/vue"],
         ]);
     });
 
@@ -192,5 +197,13 @@ describe("search", () => {
         ).toBe(true);
         expect(await catalog.search("model", "all", 1)).toHaveLength(1);
         expect(await catalog.search("zzzzqqq")).toEqual([]);
+    });
+
+    it("matches a word in its singular or plural, the rarest word first", async () => {
+        const hits = await catalog.search("dockable query");
+        expect(hits[0]).toMatchObject({
+            type: "page",
+            page: { path: "concepts/model" },
+        });
     });
 });

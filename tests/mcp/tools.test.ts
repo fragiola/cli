@@ -61,7 +61,7 @@ describe("get_fragiola_overview", () => {
 describe("list_projects", () => {
     it("lists every project with how to install it", async () => {
         const { text } = await mcp.call("list_projects");
-        expect(text).toContain("Fragiola has 3 projects.");
+        expect(text).toContain("Fragiola has 4 projects.");
         expect(text).toContain(
             [
                 "- Install (one line, for the project's framework; the adapter brings the core):",
@@ -86,7 +86,7 @@ describe("list_projects", () => {
 describe("list_components", () => {
     it("lists both kinds, tagged", async () => {
         const { text } = await mcp.call("list_components");
-        expect(text).toContain("Found 9 Fragiola components.");
+        expect(text).toContain("Found 14 Fragiola components.");
         expect(text).toContain("[ui · source code]");
         expect(text).toContain(
             "[library · @fragiola/grid-layout, @fragiola/grid-layout-react]",
@@ -144,7 +144,9 @@ describe("search_fragiola", () => {
             query: "zzzzqqq",
         });
         expect(isError).toBe(false);
-        expect(text).toContain("No Fragiola components or docs pages match");
+        expect(text).toContain(
+            "No Fragiola components, docs pages, projects or examples match",
+        );
     });
 });
 
@@ -270,7 +272,7 @@ describe("get_api", () => {
     it("lists and reads a library's API pages", async () => {
         expect(
             (await mcp.call("get_api", { project: "dockable" })).text,
-        ).toContain("Dockable API reference (2 pages).");
+        ).toContain("Dockable API reference (4 pages).");
         const { text } = await mcp.call("get_api", {
             project: "@fragiola/dockable",
             name: "model",
@@ -398,5 +400,323 @@ describe("when the site is down", () => {
             await client.close();
             await newer.close();
         }
+    });
+});
+
+// Agent review 2026-12-06 (fragiola/cli#20): each scenario of the review, against the fixtures.
+
+describe("one framework (get_docs, get_api)", () => {
+    it("reads a page for one framework from the index's per-framework copy", async () => {
+        const all = await mcp.call("get_docs", {
+            project: "dockable",
+            path: "guides/persistence",
+        });
+        expect(all.text).toContain("**For react:**");
+        expect(all.text).toContain("**For vue:**");
+
+        const angular = await mcp.call("get_docs", {
+            project: "dockable",
+            path: "guides/persistence",
+            framework: "angular",
+        });
+        expect(angular.isError).toBe(false);
+        expect(angular.text).toContain("@fragiola/dockable-angular");
+        expect(angular.text).not.toMatch(/\*\*For \w+:\*\*/);
+        expect(angular.text).not.toMatch(/@fragiola\/dockable-(react|vue)/);
+        expect(angular.text).toContain("## Restoring");
+        expect(angular.text).toContain(", for angular)");
+
+        // the adapter package as the project says the framework too
+        const byPackage = await mcp.call("get_docs", {
+            project: "@fragiola/dockable-vue",
+            path: "guides/persistence",
+        });
+        expect(byPackage.text).toContain("@fragiola/dockable-vue");
+        expect(byPackage.text).not.toContain("**For ");
+    });
+
+    it("returns the whole page when the index has no copy for the framework", async () => {
+        const plain = await mcp.call("get_docs", {
+            project: "dockable",
+            path: "concepts/model",
+        });
+        const vue = await mcp.call("get_docs", {
+            project: "dockable",
+            path: "concepts/model",
+            framework: "vue",
+        });
+        expect(vue.isError).toBe(false);
+        // the same page; only the header's tag says the framework's package
+        const body = (text: string) => text.split("\n").slice(1).join("\n");
+        expect(body(vue.text)).toBe(body(plain.text));
+        expect(vue.text.split("\n")[0]).toContain(
+            "[library · @fragiola/dockable-vue]",
+        );
+    });
+
+    it("says a library has no adapter for a framework, with no page", async () => {
+        for (const [tool, args] of [
+            ["get_docs", { path: "guides/persistence" }],
+            ["get_docs", {}],
+            ["get_api", { name: "tab" }],
+        ] as const) {
+            const { text, isError } = await mcp.call(tool, {
+                project: "dockable",
+                framework: "svelte",
+                ...args,
+            });
+            expect(isError).toBe(false);
+            expect(text).toContain("Dockable has no svelte adapter");
+            expect(text).toContain("angular, react, vue");
+            expect(text).not.toContain("```");
+        }
+    });
+
+    it("points an API page of another adapter to the framework's own reference", async () => {
+        const { text } = await mcp.call("get_api", {
+            project: "@fragiola/dockable-angular",
+            name: "tab",
+        });
+        expect(text).toContain("# Tab");
+        expect(text).toContain(
+            'get_api { project: "dockable", name: "api/angular" }',
+        );
+        // not on the framework's own page, nor without a framework
+        const own = await mcp.call("get_api", {
+            project: "dockable",
+            name: "api/angular",
+            framework: "angular",
+        });
+        expect(own.text).not.toContain("is the reference of");
+        const plain = await mcp.call("get_api", {
+            project: "dockable",
+            name: "tab",
+        });
+        expect(plain.text).not.toContain("is the reference of");
+    });
+
+    it("lists one framework's API: its adapter and the shared pages", async () => {
+        const { text } = await mcp.call("get_api", {
+            project: "dockable",
+            framework: "angular",
+        });
+        expect(text).toContain("API reference for angular (2 of 4 pages)");
+        expect(text).toContain("- api/angular:");
+        expect(text).toContain("- api/model:");
+        expect(text).not.toContain("- api/tab:");
+        expect(text).toContain(
+            "Not listed, other frameworks: API: primitives (@fragiola/dockable-react) (2)",
+        );
+        // a page named after the framework stays, whatever its section says
+        const vue = await mcp.call("get_api", {
+            project: "tree",
+            framework: "vue",
+        });
+        expect(vue.text).toContain("- api/vue:");
+        expect(vue.text).toContain("- api/item:");
+        const react = await mcp.call("get_api", {
+            project: "tree",
+            framework: "react",
+        });
+        expect(react.text).not.toContain("- api/vue:");
+    });
+
+    it("tags an adapter page with its adapters, never the core alone", async () => {
+        const shared = await mcp.call("get_api", {
+            project: "tree",
+            name: "item",
+        });
+        expect(shared.text).toContain(
+            "[library · @fragiola/tree-react, @fragiola/tree-vue]",
+        );
+        const vue = await mcp.call("get_api", {
+            project: "tree",
+            name: "item",
+            framework: "vue",
+        });
+        expect(vue.text).toContain("[library · @fragiola/tree-vue]");
+        // a section that names no package
+        const unnamed = await mcp.call("get_api", {
+            project: "tree",
+            name: "toggle",
+        });
+        expect(unnamed.text).not.toContain("[library · @fragiola/tree]");
+        const core = await mcp.call("get_api", {
+            project: "dockable",
+            name: "model",
+        });
+        expect(core.text).toContain("[library · @fragiola/dockable]");
+    });
+});
+
+describe("parts (heading, section)", () => {
+    it("returns one heading's part of a page, by text or by anchor", async () => {
+        for (const heading of [
+            "Common props",
+            "common-props",
+            "#common-props",
+        ]) {
+            const { text, isError } = await mcp.call("get_api", {
+                project: "dockable",
+                name: "root",
+                heading,
+            });
+            expect(isError).toBe(false);
+            expect(text).toContain("### Common props");
+            expect(text).toContain("`className`");
+            expect(text).not.toContain("## State");
+            expect(text).not.toContain("`model`");
+        }
+        // a heading holds its sub-headings
+        const props = await mcp.call("get_docs", {
+            project: "dockable",
+            path: "api/root",
+            heading: "props",
+        });
+        expect(props.text).toContain("`model`");
+        expect(props.text).toContain("### Common props");
+        expect(props.text).not.toContain("## State");
+    });
+
+    it("lists the headings when there is no such heading (never one from a code block)", async () => {
+        const { text, isError } = await mcp.call("get_api", {
+            project: "dockable",
+            name: "root",
+            heading: "Not a heading",
+        });
+        expect(isError).toBe(true);
+        expect(text).toContain("Usage; Props; Common props; State");
+    });
+
+    it("lists one section of a project's pages", async () => {
+        const { text } = await mcp.call("get_docs", {
+            project: "dockable",
+            section: "getting started",
+        });
+        expect(text).toContain("- getting-started/introduction:");
+        expect(text).not.toContain("- api/tab:");
+        expect(text).toContain("Other sections:");
+        const missing = await mcp.call("get_docs", {
+            project: "dockable",
+            section: "recipes",
+        });
+        expect(missing.isError).toBe(true);
+        expect(missing.text).toContain("Its sections: Getting started;");
+    });
+});
+
+describe("search by terms, projects and examples", () => {
+    it("finds a project and its pages from several words", async () => {
+        const { text } = await mcp.call("search_fragiola", {
+            query: "tree view file explorer with async loading",
+        });
+        expect(text).toContain("- Tree (`tree`)");
+        expect(text).toContain('path: "guides/async-loading"');
+    });
+
+    it("finds an example, with its URL", async () => {
+        const { text } = await mcp.call("search_fragiola", {
+            query: "async loading example",
+            project: "tree",
+        });
+        expect(text).toContain("Tree › Example › Async loading");
+        expect(text).toContain("/tree/examples/async-loading/");
+        expect(text).not.toContain("Dockable");
+    });
+
+    it("keeps one project's results", async () => {
+        const all = await mcp.call("search_fragiola", { query: "model" });
+        expect(all.text).toContain("Grid Layout ›");
+        const one = await mcp.call("search_fragiola", {
+            query: "model",
+            project: "dockable",
+        });
+        expect(one.text).toContain("Dockable ›");
+        expect(one.text).not.toContain("Grid Layout ›");
+        expect(one.text).toContain("in Dockable");
+    });
+
+    it("keeps the first result of a one-word query", async () => {
+        const { text } = await mcp.call("search_fragiola", { query: "select" });
+        expect(text.split("\n")[2]).toMatch(/^- select \(component\)/);
+    });
+});
+
+describe("one kind for a shared name", () => {
+    it("get_component shows one kind and names the other", async () => {
+        const both = await mcp.call("get_component", { names: ["dockable"] });
+        expect(both.text).toContain("[ui · source code]");
+        expect(both.text).toContain("[library · ");
+
+        const library = await mcp.call("get_component", {
+            names: ["dockable"],
+            kind: "library",
+        });
+        expect(library.text).toContain("## Dockable (`dockable`) [library");
+        expect(library.text).not.toContain("### Files");
+        expect(library.text).toContain(
+            'is also a Fragiola UI component (source code), not shown: get_component { names: ["dockable"], kind: "registry" }',
+        );
+    });
+
+    it("get_install_command drops the Fragiola UI line for a framework it is not written for", async () => {
+        const angular = await mcp.call("get_install_command", {
+            items: ["dockable"],
+            framework: "angular",
+        });
+        expect(angular.text).toContain(
+            "npm install @fragiola/dockable-angular",
+        );
+        expect(angular.text).not.toContain("npx shadcn");
+        const react = await mcp.call("get_install_command", {
+            items: ["dockable"],
+            framework: "react",
+        });
+        expect(react.text).toContain(
+            "npx shadcn@latest add @fragiola/dockable",
+        );
+        const library = await mcp.call("get_install_command", {
+            items: ["dockable"],
+            framework: "react",
+            kind: "library",
+        });
+        expect(library.text).not.toContain("npx shadcn");
+    });
+});
+
+describe("errors that say what exists", () => {
+    it("get_api names the API pages when there is no such page", async () => {
+        const { text, isError } = await mcp.call("get_api", {
+            project: "dockable",
+            name: "nope",
+        });
+        expect(isError).toBe(true);
+        expect(text).toContain('Dockable has no API page "nope"');
+        expect(text).toContain(
+            "Its API pages: api/root, api/tab, api/angular, api/model",
+        );
+        const none = await mcp.call("get_api", {
+            project: "grid-layout",
+            name: "root",
+        });
+        expect(none.text).toContain("has no API reference pages");
+    });
+
+    it("get_docs answers an example id with where the example runs", async () => {
+        for (const path of ["examples/popout", "popout"]) {
+            const { text, isError } = await mcp.call("get_docs", {
+                project: "dockable",
+                path,
+            });
+            expect(isError).toBe(false);
+            expect(text).toContain("Popout windows");
+            expect(text).toContain("/dockable/examples/popout/");
+        }
+    });
+
+    it("the instructions do not claim a model for every library", () => {
+        expect(instructions).not.toContain("State lives in a model");
+        expect(instructions).toContain("Most keep their state in a model");
+        expect(instructions).toContain("Pass framework to get_docs, get_api");
     });
 });

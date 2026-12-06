@@ -91,7 +91,10 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
                     "section": "API: primitives (@fragiola/dockable-react)",
                     "api": true,
                     "url": "/dockable/docs/api/tab/",
-                    "markdown": "/agents/dockable/api/tab.md"
+                    "markdown": "/agents/dockable/api/tab.md",
+                    "frameworkMarkdown": {
+                        "react": "/agents/dockable/api/tab.react.md"
+                    }
                 }
             ],
             "examples": [
@@ -172,15 +175,16 @@ files.
 
 ### `Page`
 
-| field         | type    | required | notes                                                          |
-| ------------- | ------- | -------- | -------------------------------------------------------------- |
-| `path`        | string  | yes      | the page path under the docs root, without slashes (`api/tab`) |
-| `title`       | string  | yes      |                                                                |
-| `description` | string  | no       |                                                                |
-| `section`     | string  | yes      | the sidebar section label                                      |
-| `api`         | boolean | yes      | `true` when `section` starts with `API`                        |
-| `url`         | path    | yes      | the HTML page                                                  |
-| `markdown`    | path    | yes      | the Markdown page                                              |
+| field               | type                    | required | notes                                                                                  |
+| ------------------- | ----------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `path`              | string                  | yes      | the page path under the docs root, without slashes (`api/tab`)                         |
+| `title`             | string                  | yes      |                                                                                        |
+| `description`       | string                  | no       |                                                                                        |
+| `section`           | string                  | yes      | the sidebar section label                                                              |
+| `api`               | boolean                 | yes      | `true` when `section` starts with `API`                                                |
+| `url`               | path                    | yes      | the HTML page                                                                          |
+| `markdown`          | path                    | yes      | the Markdown page, with every framework's blocks, each labelled                        |
+| `frameworkMarkdown` | `{ [framework]: path }` | no       | the page for one framework, by framework (below); only on a page with framework blocks |
 
 ### `Example`
 
@@ -218,6 +222,27 @@ Each docs page (except the landing) is published as Markdown at its `markdown` p
    - `<Cards>`/`<Card>` become a list of links;
    - `<Framework>` keeps its content, labelled with the framework.
 3. Links are absolute URLs on the site.
+
+### One framework's page
+
+A page that has `<Framework>` blocks is also published once per framework of its project, and its
+entry names those files in `frameworkMarkdown`:
+
+```json
+"frameworkMarkdown": {
+    "react": "/agents/dockable/guides/persistence.react.md",
+    "vue": "/agents/dockable/guides/persistence.vue.md"
+}
+```
+
+- Each file is the page with only that framework's `<Framework>` content, in place and without its
+  label; everything outside `<Framework>` is the same as in `markdown`.
+- The keys are the project's `frameworks`. A framework with no block on the page still has its
+  file (the page without any framework block).
+- A page without `<Framework>` blocks has no `frameworkMarkdown`: its `markdown` is already the
+  same for every framework.
+- A reader takes the path from the field and never builds it. Without the field, or without the
+  framework in it, it reads `markdown`.
 
 ## Compatibility
 

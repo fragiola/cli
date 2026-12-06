@@ -14,18 +14,20 @@ export const instructions = `Fragiola (https://fragiola.com) is an ecosystem of 
 
 2. Libraries: NPM PACKAGES (kind "library").
    - Headless libraries such as @fragiola/dockable (dockable panels), @fragiola/data-grid (data grid) and @fragiola/grid-layout (dashboard grid layout).
-   - Each has a framework-free core, @fragiola/<x>, and one adapter per framework (@fragiola/<x>-react, -vue, -angular, …). Install ONLY the adapter for the project's framework: it depends on the core and re-exports it, so everything is imported from the adapter. Never install several adapters, nor the core next to an adapter.
+   - Each has a framework-free core, @fragiola/<x>, and one adapter per framework (@fragiola/<x>-react, -vue, -angular, …). Install ONLY the adapter for the project's framework: it depends on the core, and the app imports from the adapter as the library's docs show. Never install several adapters, nor the core next to an adapter.
    - They ship behaviour and accessibility, never CSS. Style them through their data-* and ARIA attributes, or with Fragiola UI.
-   - State lives in a model: changes are commands (model.run), and questions go through can, check, get and is.
+   - Most keep their state in a model: changes are commands (model.run), and questions go through can, check, get and is. A library's own docs say when it works differently: read them before assuming a model.
 
 Tools:
 - get_fragiola_overview: start here. What Fragiola is and every project.
 - list_projects: the projects, their kind and how to install each.
 - list_components: browse components (filter by kind, project or group).
-- search_fragiola: find a component or docs page by name or topic.
-- get_component: details of named components or libraries. For Fragiola UI, include_code returns the source.
-- get_docs: a project's page list, or one page as Markdown.
-- get_api: a library's API reference pages.
+- search_fragiola: find a project, component, docs page or example by name or topic (project narrows it).
+- get_component: details of named components or libraries. For Fragiola UI, include_code returns the source; kind keeps one when a name is both.
+- get_docs: a project's page list (section narrows it), or one page as Markdown (framework: that framework alone; heading: one part).
+- get_api: a library's API reference pages (framework: that adapter's; heading: one part).
 - get_install_command: the exact commands to add components or install libraries.
+
+Working in one framework? Pass framework to get_docs, get_api and get_install_command: the answers then carry that framework alone.
 
 Before writing code with a Fragiola component, read its docs (get_component or get_docs). Never invent props or APIs.`;
