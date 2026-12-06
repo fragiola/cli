@@ -72,7 +72,16 @@ function termsOf(query: string): string[] {
     return query
         .toLowerCase()
         .split(/[^a-z0-9@/.-]+/)
+        .map((term) => term.replace(/^[/.-]+|[/.-]+$/g, ""))
         .filter((term) => term.length > 1);
+}
+
+/** A word without its plural ending, to compare "dependencies" with "dependency". */
+function singular(word: string): string {
+    if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+    if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss"))
+        return word.slice(0, -1);
+    return word;
 }
 
 /** Words that say nothing about what is searched for. */
@@ -506,58 +515,70 @@ export function createCatalog(client: ContentClient) {
                 score: number;
                 hit: SearchHit;
             }[] = [];
+            const found: {
+                candidate: Candidate;
+                terms: Map<string, number>;
+            }[] = [];
+            /** how many entries hold each word: a word few entries hold says more */
+            const holders = new Map<string, number>();
             for (const candidate of candidates) {
-                if (seen.has(candidate)) continue;
-                const haystack = [
-                    candidate.name,
-                    candidate.title,
-                    candidate.description,
-                    candidate.what,
-                ]
-                    .join(" ")
-                    .toLowerCase();
-                const words = new Set(termsOf(haystack));
-                let matched = 0;
-                let score = 0;
+                const heading =
+                    `${candidate.name} ${candidate.title}`.toLowerCase();
+                const words = new Set(
+                    termsOf(
+                        `${heading} ${candidate.description} ${candidate.what}`,
+                    ).map(singular),
+                );
+                const held = new Map<string, number>();
                 for (const term of terms) {
-                    // a word of the entry, or its start ("drag" in "dragging", "tabs" for "tab")
-                    const exact = words.has(term);
+                    // a word of the entry ("dependencies" for "dependency"), or its start
+                    // ("drag" in "dragging")
+                    const word = singular(term);
+                    const exact = words.has(word);
                     const stem =
                         !exact &&
-                        term.length > 3 &&
+                        word.length > 3 &&
                         [...words].some(
-                            (word) =>
-                                word.startsWith(term) ||
-                                (word.length > 3 && term.startsWith(word)),
+                            (other) =>
+                                other.startsWith(word) ||
+                                (other.length > 3 && word.startsWith(other)),
                         );
                     if (!exact && !stem) continue;
-                    matched += 1;
-                    score += exact ? 1 : 0.6;
                     // a word of the name or the title says more than one of the description
-                    if (
-                        `${candidate.name} ${candidate.title}`
-                            .toLowerCase()
-                            .includes(term)
-                    )
-                        score += 0.5;
+                    held.set(
+                        term,
+                        (exact ? 1 : 0.6) + (heading.includes(word) ? 0.5 : 0),
+                    );
+                    holders.set(term, (holders.get(term) ?? 0) + 1);
                 }
-                if (matched === 0) continue;
-                byTerms.push({
-                    matched,
-                    score: score / terms.length + candidate.bonus,
-                    hit: candidate.hit(0),
-                });
+                if (held.size > 0) found.push({ candidate, terms: held });
             }
             // entries holding both words of a pair, or at least half of a longer query's; the
-            // ones holding the most first
+            // ones holding the rarest words first
             const floor = terms.length <= 3 ? 2 : Math.ceil(terms.length / 2);
+            for (const entry of found) {
+                if (seen.has(entry.candidate) || entry.terms.size < floor)
+                    continue;
+                let score = 0;
+                for (const [term, weight] of entry.terms)
+                    score +=
+                        weight *
+                        Math.log(
+                            1 + candidates.length / (holders.get(term) ?? 1),
+                        );
+                byTerms.push({
+                    matched: entry.terms.size,
+                    score: score + entry.candidate.bonus,
+                    hit: entry.candidate.hit(0),
+                });
+            }
+            const top = Math.max(1, ...byTerms.map((entry) => entry.score));
             hits.push(
                 ...byTerms
-                    .filter((entry) => entry.matched >= floor)
-                    .sort((a, b) => b.matched - a.matched || b.score - a.score)
+                    .sort((a, b) => b.score - a.score || b.matched - a.matched)
                     .map((entry) => ({
                         ...entry.hit,
-                        score: entry.score / 10,
+                        score: entry.score / top / 10,
                     })),
             );
         }

@@ -198,4 +198,12 @@ describe("search", () => {
         expect(await catalog.search("model", "all", 1)).toHaveLength(1);
         expect(await catalog.search("zzzzqqq")).toEqual([]);
     });
+
+    it("matches a word in its singular or plural, the rarest word first", async () => {
+        const hits = await catalog.search("dockable query");
+        expect(hits[0]).toMatchObject({
+            type: "page",
+            page: { path: "concepts/model" },
+        });
+    });
 });
