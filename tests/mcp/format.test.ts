@@ -4,6 +4,7 @@ import type { Project } from "../../src/content/schema.ts";
 import {
     absolute,
     addCommand,
+    commandFor,
     formatApiList,
     formatEntries,
     formatError,
@@ -185,6 +186,20 @@ describe("formatApiList", () => {
             }),
         ).toContain("has no API reference pages yet");
         expect(formatApiList(ui)).toContain("is source code, not a library");
+    });
+});
+
+describe("commandFor", () => {
+    it("repeats the {name} word once per item", () => {
+        expect(
+            commandFor("npx shadcn-vue@latest add @fragiola/{name}", [
+                "a",
+                "b",
+            ]),
+        ).toBe("npx shadcn-vue@latest add @fragiola/a @fragiola/b");
+        expect(commandFor("npx fragiola@latest add {name}", ["a", "b"])).toBe(
+            "npx fragiola@latest add a b",
+        );
     });
 });
 

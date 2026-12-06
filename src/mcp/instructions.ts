@@ -8,7 +8,7 @@ export const instructions = `Fragiola (https://fragiola.com) is an ecosystem of 
 1. Fragiola UI: SOURCE CODE (kind "registry").
    - Components distributed through the shadcn registry, built on headless primitives and Tailwind v4. They come on two bases with the same catalog: Fragiola Primitives (the default) and Base UI.
    - They are copied into the project, which owns and edits them. There is no npm package to import.
-   - Setup: add the "@fragiola" registry to components.json, then run \`npx shadcn@latest add @fragiola/<name>\`.
+   - Setup: add the "@fragiola" registry to components.json, then run \`npx shadcn@latest add @fragiola/<name>\` (React). Each framework has its own registry and command: Vue \`npx shadcn-vue@latest add @fragiola/<name>\` (with Vue's registry entry), Angular \`npx fragiola@latest add <name>\` (no setup). get_component and get_install_command with framework give the exact one.
    - Styling uses six palette roles (base, soft, line, contrast, accent, ring), never fixed colours. Elements are swapped with the \`render\` prop, never \`asChild\`.
    - Groups: component (ui), atom, family (shared style), lib (helpers), theme, palette.
 
@@ -28,6 +28,6 @@ Tools:
 - get_api: a library's API reference pages (framework: that adapter's; heading: one part).
 - get_install_command: the exact commands to add components or install libraries.
 
-Working in one framework? Pass framework to get_docs, get_api and get_install_command: the answers then carry that framework alone.
+Working in one framework? Pass framework to get_docs, get_api, get_component and get_install_command: the answers then carry that framework alone.
 
 Before writing code with a Fragiola component, read its docs (get_component or get_docs). Never invent props or APIs.`;
