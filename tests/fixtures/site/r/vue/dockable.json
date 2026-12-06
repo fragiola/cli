@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "dockable",
+    "type": "registry:ui",
+    "title": "Dockable",
+    "description": "A styled dockable layout on @fragiola/dockable-react. (vue)",
+    "dependencies": ["@fragiola/dockable-vue"],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/vue/component/dockable.vue",
+            "type": "registry:ui",
+            "target": "@ui/dockable.vue",
+            "content": "// dockable for vue (fixture)\n"
+        }
+    ]
+}

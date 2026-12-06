@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "clickable",
+    "type": "registry:ui",
+    "description": "The interactive surface of every control. (vue)",
+    "registryDependencies": ["@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/vue/atom/clickable.vue",
+            "type": "registry:ui",
+            "target": "@components/atoms/clickable.vue",
+            "content": "<script setup lang=\"ts\">\nimport { cn } from \"#/lib/cn\";\n</script>\n"
+        }
+    ]
+}

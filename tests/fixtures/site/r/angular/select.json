@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "select",
+    "type": "registry:ui",
+    "title": "Select",
+    "description": "A select field built on Base UI. (angular)",
+    "dependencies": ["@base-ui/angular"],
+    "registryDependencies": ["@fragiola/clickable", "@fragiola/popup"],
+    "files": [
+        {
+            "path": "registry/angular/component/select.ts",
+            "type": "registry:ui",
+            "target": "@ui/select.ts",
+            "content": "// select for angular (fixture)\n"
+        }
+    ]
+}

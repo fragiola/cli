@@ -24,6 +24,62 @@ describe("the agent index schema", () => {
         expect(index.projects[0]).not.toHaveProperty("futureField");
     });
 
+    it("keeps the registry's frameworks and each component's install (v1.10), optional both", () => {
+        const fixture = read("agents/index.json") as {
+            registry: Record<string, unknown>;
+            projects: { components: Record<string, unknown>[] }[];
+        };
+        const index = agentIndexSchema.parse(fixture);
+        expect(
+            index.registry?.frameworks?.map((entry) => [
+                entry.framework,
+                entry.default,
+                entry.item,
+                entry.command,
+                entry.componentsJson !== undefined,
+            ]),
+        ).toEqual([
+            [
+                "react",
+                true,
+                "/r/{name}.json",
+                "npx shadcn@latest add @fragiola/{name}",
+                false,
+            ],
+            [
+                "vue",
+                false,
+                "/r/vue/{name}.json",
+                "npx shadcn-vue@latest add @fragiola/{name}",
+                true,
+            ],
+            [
+                "angular",
+                false,
+                "/r/angular/{name}.json",
+                "npx fragiola@latest add {name}",
+                false,
+            ],
+        ]);
+        expect(index.projects[0]?.components[0]?.install?.angular).toEqual({
+            command: "npx fragiola@latest add select",
+            item: "/r/angular/select.json",
+        });
+        const { frameworks: _, ...without } = fixture.registry;
+        const older = agentIndexSchema.parse({
+            ...fixture,
+            registry: without,
+            projects: fixture.projects.map((project) => ({
+                ...project,
+                components: project.components.map(
+                    ({ install: __, ...rest }) => rest,
+                ),
+            })),
+        });
+        expect(older.registry?.frameworks).toBeUndefined();
+        expect(older.projects[0]?.components[0]?.install).toBeUndefined();
+    });
+
     it("keeps the registry's bases, and parses a registry without them", () => {
         const fixture = read("agents/index.json") as {
             registry: Record<string, unknown>;

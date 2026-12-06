@@ -10,14 +10,15 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
 
 ## Endpoints
 
-| path                       | content                                                                |
-| -------------------------- | ---------------------------------------------------------------------- |
-| `/agents/index.json`       | the index (below)                                                      |
-| `/agents/overview.md`      | an overview of the ecosystem written for agents                        |
-| `/agents/<slug>/<path>.md` | one docs page as Markdown: `# <title>`, the description, then the body |
-| `/r/index.json`            | the shadcn registry index (already published by www)                   |
-| `/r/<name>.json`           | one shadcn registry item, with its file contents                       |
-| `/llms.txt`                | the [llms.txt](https://llmstxt.org) entry point (not read by the CLI)  |
+| path                         | content                                                                |
+| ---------------------------- | ---------------------------------------------------------------------- |
+| `/agents/index.json`         | the index (below)                                                      |
+| `/agents/overview.md`        | an overview of the ecosystem written for agents                        |
+| `/agents/<slug>/<path>.md`   | one docs page as Markdown: `# <title>`, the description, then the body |
+| `/r/index.json`              | the shadcn registry index (already published by www)                   |
+| `/r/<name>.json`             | one shadcn registry item, with its file contents                       |
+| `/r/<framework>/<name>.json` | the same item in another framework's registry (`registry.frameworks`)  |
+| `/llms.txt`                  | the [llms.txt](https://llmstxt.org) entry point (not read by the CLI)  |
 
 ## Two kinds of projects
 
@@ -62,6 +63,34 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
                         "url": "https://fragiola.com/r/base/{name}.json"
                     }
                 }
+            }
+        ],
+        "frameworks": [
+            {
+                "framework": "react",
+                "default": true,
+                "index": "/r/index.json",
+                "item": "/r/{name}.json",
+                "command": "npx shadcn@latest add @fragiola/{name}"
+            },
+            {
+                "framework": "vue",
+                "default": false,
+                "index": "/r/vue/index.json",
+                "item": "/r/vue/{name}.json",
+                "command": "npx shadcn-vue@latest add @fragiola/{name}",
+                "componentsJson": {
+                    "@fragiola": {
+                        "url": "https://fragiola.com/r/vue/{name}.json"
+                    }
+                }
+            },
+            {
+                "framework": "angular",
+                "default": false,
+                "index": "/r/angular/index.json",
+                "item": "/r/angular/{name}.json",
+                "command": "npx fragiola@latest add {name}"
             }
         ]
     },
@@ -131,8 +160,9 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
 | `item`           | path with `{name}`         | one item                                                   |
 | `componentsJson` | `{ [namespace]: { url } }` | the `registries` entry a project adds to `components.json` |
 | `bases`          | `Base[]`, optional         | the bases Fragiola UI is published on (below)              |
+| `frameworks`     | `Framework[]`, optional    | the frameworks Fragiola UI is published for (below)        |
 
-`index`, `item` and `componentsJson` are those of the default base.
+`index`, `item` and `componentsJson` are those of the default base, in the first framework.
 
 ### `Base`
 
@@ -147,6 +177,28 @@ files.
 | `index`          | path                       | yes      | the registry index of this base                         |
 | `item`           | path with `{name}`         | yes      | one item of this base                                   |
 | `componentsJson` | `{ [namespace]: { url } }` | yes      | the `registries` entry for `components.json`, this base |
+
+The bases belong to the first framework only: the other frameworks have one registry each.
+
+### `Framework`
+
+Fragiola UI publishes the same items, under the same names, for more than one framework (site
+contract v1.10): React through shadcn, Vue through shadcn-vue, Angular through `fragiola add`.
+Present only when the registry declares its frameworks; without it, the registry is one, the UI
+project's first framework's, installed with `npx shadcn@latest add <namespace>/<name>`.
+
+| field            | type                       | required | notes                                                                                                     |
+| ---------------- | -------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `framework`      | string                     | yes      | `react`, `vue`, `angular`, …: in order, the first first                                                   |
+| `default`        | boolean                    | yes      | `true` for the first, the one the `registry` fields point to (its registry is `/r/`)                      |
+| `index`          | path                       | yes      | the framework's registry index (`/r/<framework>/index.json` for all but the first)                        |
+| `item`           | path with `{name}`         | yes      | one item of the framework (`/r/<framework>/{name}.json` for all but the first)                            |
+| `command`        | string with `{name}`       | yes      | the command that installs one item, the namespace filled in: `npx shadcn-vue@latest add @fragiola/{name}` |
+| `componentsJson` | `{ [namespace]: { url } }` | no       | the `registries` entry the command needs in `components.json`; absent when it needs none                  |
+
+A command that names the namespace (shadcn, shadcn-vue) reads it from `components.json`: the entry
+points the namespace at that framework's registry. `fragiola add` reads the registry from this
+index itself, so Angular's entry has none. The first framework needs only `registry.componentsJson`.
 
 ### `Project`
 
@@ -207,6 +259,19 @@ files.
 | `description` | string                                                             | no       |                                                                                      |
 | `docs`        | string \| `null`                                                   | yes      | the path of its docs page in the project's `pages`, or `null`                        |
 | `item`        | path                                                               | yes      | its `/r/<name>.json`                                                                 |
+| `install`     | `{ [framework]: { command, item } }`                               | no       | how it is installed in each framework (below); only with `registry.frameworks`       |
+
+`install` has one entry per framework of `registry.frameworks`, in that order:
+
+```json
+"install": {
+    "react": { "command": "npx shadcn@latest add @fragiola/button", "item": "/r/button.json" },
+    "vue": { "command": "npx shadcn-vue@latest add @fragiola/button", "item": "/r/vue/button.json" },
+    "angular": { "command": "npx fragiola@latest add button", "item": "/r/angular/button.json" }
+}
+```
+
+`command` is ready to run; `item` is the item in that framework's registry.
 
 ## Markdown pages
 
@@ -215,7 +280,8 @@ Each docs page (except the landing) is published as Markdown at its `markdown` p
 1. `# <title>`, then the description as a paragraph.
 2. The body, with the site's MDX vocabulary lowered to Markdown:
    - `<Example id>` becomes a link to the example;
-   - `<InstallCommand item>` becomes `npx shadcn@latest add @fragiola/<item>`;
+   - `<InstallCommand item>` becomes `npx shadcn@latest add @fragiola/<item>` (in one framework's
+     page, that framework's `command`);
    - `<Callout>` becomes a blockquote with its title;
    - `<Tabs>`/`<Tab>` become one sub-heading per tab;
    - `<Steps>`/`<Step>` become a numbered list;

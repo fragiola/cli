@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "popup",
+    "type": "registry:lib",
+    "title": "Popup",
+    "description": "The style family of floating surfaces. (vue)",
+    "dependencies": [],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/vue/family/popup.vue",
+            "type": "registry:lib",
+            "target": "@components/atoms/popup.vue",
+            "content": "// popup for vue (fixture)\n"
+        }
+    ]
+}

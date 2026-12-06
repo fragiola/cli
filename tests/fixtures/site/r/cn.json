@@ -1,0 +1,16 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "cn",
+    "type": "registry:lib",
+    "title": "cn",
+    "description": "Joins class names.",
+    "dependencies": ["clsx@2.1.1", "tailwind-merge"],
+    "files": [
+        {
+            "path": "registry/lib/cn.ts",
+            "type": "registry:lib",
+            "target": "@lib/cn.ts",
+            "content": "export function cn(...names: string[]) {\n    return names.join(\" \");\n}\n"
+        }
+    ]
+}

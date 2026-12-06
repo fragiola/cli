@@ -1,16 +1,17 @@
 # fragiola
 
-The Fragiola CLI. Its `fragiola mcp` command is an [MCP](https://modelcontextprotocol.io) server
+The Fragiola CLI. `fragiola add` installs Fragiola UI components in Angular (and Vue and React)
+projects, and its `fragiola mcp` command is an [MCP](https://modelcontextprotocol.io) server
 that gives AI agents (Claude Code, Cursor, VS Code, Codex, OpenCode, …) everything
 [fragiola.com](https://fragiola.com) documents: which components exist, their docs, the libraries'
 APIs and how to install each.
 
 Fragiola has **two kinds of components**, and the server always says which one an item is:
 
-| kind            | what it is                                                                                                                         | how it is used                                                                                                 |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Fragiola UI** | components as **source code**, distributed through the shadcn registry (Fragiola Primitives by default, or Base UI, + Tailwind v4) | `npx shadcn@latest add @fragiola/<name>`: the code is copied into the project, which owns it                   |
-| **Libraries**   | headless **npm packages**: a core `@fragiola/<x>` and adapters `@fragiola/<x>-react` (Dockable, Data Grid, Grid Layout, …)         | `npm install @fragiola/<x>-react` (the adapter for your framework, which brings the core), then import from it |
+| kind            | what it is                                                                                                                         | how it is used                                                                                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fragiola UI** | components as **source code**, distributed through the shadcn registry (Fragiola Primitives by default, or Base UI, + Tailwind v4) | React `npx shadcn@latest add @fragiola/<name>`, Vue `npx shadcn-vue@latest add @fragiola/<name>`, Angular `npx fragiola@latest add <name>`: the code is copied into the project, which owns it |
+| **Libraries**   | headless **npm packages**: a core `@fragiola/<x>` and adapters `@fragiola/<x>-react` (Dockable, Data Grid, Grid Layout, …)         | `npm install @fragiola/<x>-react` (the adapter for your framework, which brings the core), then import from it                                                                                 |
 
 ## Setup
 
@@ -102,6 +103,47 @@ args = ["fragiola@latest", "mcp"]
   `mcp init`.
 - **Outdated answers.** Responses are cached for one session: restart the server (or the client).
 
+## Adding Fragiola UI components
+
+```bash
+npx fragiola@latest add button dialog
+```
+
+Fragiola UI is published for each framework, under the same item names: React's registry is
+installed with shadcn, Vue's with shadcn-vue, and Angular's with `fragiola add`, which also works
+in Vue and React projects. It never asks anything:
+
+- **Framework.** Angular from `angular.json` or `@angular/core`, then Vue from `vue`, then React
+  from `react`. `--framework <name>` overrides it.
+- **Registry.** The framework's registry from fragiola.com's agent index
+  (`https://fragiola.com/r/angular/{name}.json`), or the URL `components.json` sets for
+  `@fragiola` under `registries`.
+- **`components.json`.** shadcn's and shadcn-vue's shape (`aliases`, `tailwind.css`,
+  `registries`). Without one, it writes a minimal file for the framework: aliases under `#/` in
+  Angular (`#/components` → `src/app/components`, `#/lib` → `src/app/lib`), under `@/` elsewhere.
+- **Files.** Each item and its registry dependencies, once each, dependencies first. A file goes to
+  its target (`@ui/`, `@components/`, `@lib/`, `@hooks/` under the aliases' folders, which the
+  tsconfig `paths` resolve), with the registry's `#/` and `@/` imports rewritten to the project's
+  aliases. When no `paths` entry maps an alias, it says which one to add.
+- **Changed files.** A file that differs from the registry's is kept and listed; `--overwrite`
+  replaces it. Running the same command twice changes nothing.
+- **Packages.** The items' `dependencies` and `devDependencies` the project does not list yet,
+  with its package manager (the nearest lockfile upward: pnpm, npm, yarn or bun; then
+  `packageManager`; else npm).
+- **CSS.** `cssVars` (`theme` in `@theme inline`, `light` in `:root`, `dark` in `.dark`) and `css`
+  merged into the `tailwind.css` file, as shadcn does.
+
+| option                   | does                                                |
+| ------------------------ | --------------------------------------------------- |
+| `-f, --framework <name>` | the project's framework (`angular`, `vue`, `react`) |
+| `-o, --overwrite`        | replace files that differ from the registry's       |
+| `-d, --dry-run`          | list the files and packages, and change nothing     |
+| `-c, --cwd <dir>`        | the project directory                               |
+
+The report is plain text, in a stable order: the items, each file with what happens to it
+(`create`, `unchanged`, `keep (changed locally)`, `overwrite`), the CSS file and the package
+manager commands. An installed copy is the project's own: there is no update.
+
 ## MCP server
 
 ```bash
@@ -112,18 +154,18 @@ It speaks MCP over stdio. Nothing but the protocol is written to stdout. Logs go
 
 ### Tools
 
-| tool                    | answers                                                                                                                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_fragiola_overview` | what Fragiola is, the two kinds, every project. Start here                                                                                                                          |
-| `list_projects`         | the projects, their kind, packages and how to install each                                                                                                                          |
-| `list_components`       | Fragiola UI components and the libraries' API entries, filtered by kind, project or group, paginated                                                                                |
-| `search_fragiola`       | search over the projects, components, every docs page and the examples, by one or several words (`project` and `kind` narrow it)                                                    |
-| `get_component`         | details of named components or libraries; `include_code` returns a UI component's source; `kind` keeps one when a name is both a library and a UI component                         |
-| `get_docs`              | a project's page list (`section` keeps one section), or one page as Markdown (`framework`: that framework alone; `heading`: one part of the page)                                   |
-| `get_api`               | a library's API reference pages (`framework`: that adapter's pages and code; `heading`: one part of a page)                                                                         |
-| `get_install_command`   | the exact commands: the `components.json` registry and `shadcn add` for UI, one `npm install <adapter>` per framework for libraries (`framework` narrows it, `kind` keeps one kind) |
+| tool                    | answers                                                                                                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `get_fragiola_overview` | what Fragiola is, the two kinds, every project. Start here                                                                                                                                                                                                                     |
+| `list_projects`         | the projects, their kind, packages and how to install each                                                                                                                                                                                                                     |
+| `list_components`       | Fragiola UI components and the libraries' API entries, filtered by kind, project or group, paginated                                                                                                                                                                           |
+| `search_fragiola`       | search over the projects, components, every docs page and the examples, by one or several words (`project` and `kind` narrow it)                                                                                                                                               |
+| `get_component`         | details of named components or libraries; a UI component's add command for each framework (`framework` keeps one, with that framework's files and packages); `include_code` returns a UI component's source; `kind` keeps one when a name is both a library and a UI component |
+| `get_docs`              | a project's page list (`section` keeps one section), or one page as Markdown (`framework`: that framework alone; `heading`: one part of the page)                                                                                                                              |
+| `get_api`               | a library's API reference pages (`framework`: that adapter's pages and code; `heading`: one part of a page)                                                                                                                                                                    |
+| `get_install_command`   | the exact commands: for UI, each framework's `components.json` entry and command (shadcn, shadcn-vue, `fragiola add`); one `npm install <adapter>` per framework for libraries (`framework` narrows both, `kind` keeps one kind)                                               |
 
-An agent working in one framework passes `framework` (`react`, `vue`, `angular`, `svelte`) to `get_docs`, `get_api` and `get_install_command`: pages come with that framework's code alone, the API list with that adapter's pages, and a library with no adapter for it says so. An adapter package as the project (`@fragiola/dockable-vue`) says the framework too.
+An agent working in one framework passes `framework` (`react`, `vue`, `angular`, `svelte`) to `get_docs`, `get_api`, `get_component` and `get_install_command`: a Fragiola UI component comes with that framework's command, pages come with that framework's code alone, the API list with that adapter's pages, and a library with no adapter for it says so. An adapter package as the project (`@fragiola/dockable-vue`) says the framework too.
 
 The server also sends `instructions` at initialize, so the agent knows the two kinds before it
 calls anything.

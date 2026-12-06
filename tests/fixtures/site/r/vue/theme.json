@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "theme",
+    "type": "registry:theme",
+    "title": "Theme",
+    "description": "The base theme: palettes and tokens. (vue)",
+    "dependencies": [],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/vue/theme/theme.vue",
+            "type": "registry:theme",
+            "target": "@components/atoms/theme.vue",
+            "content": "// theme for vue (fixture)\n"
+        }
+    ]
+}

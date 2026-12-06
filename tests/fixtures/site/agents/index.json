@@ -36,6 +36,34 @@
                     }
                 }
             }
+        ],
+        "frameworks": [
+            {
+                "framework": "react",
+                "default": true,
+                "index": "/r/index.json",
+                "item": "/r/{name}.json",
+                "command": "npx shadcn@latest add @fragiola/{name}"
+            },
+            {
+                "framework": "vue",
+                "default": false,
+                "index": "/r/vue/index.json",
+                "item": "/r/vue/{name}.json",
+                "command": "npx shadcn-vue@latest add @fragiola/{name}",
+                "componentsJson": {
+                    "@fragiola": {
+                        "url": "https://fragiola.com/r/vue/{name}.json"
+                    }
+                }
+            },
+            {
+                "framework": "angular",
+                "default": false,
+                "index": "/r/angular/index.json",
+                "item": "/r/angular/{name}.json",
+                "command": "npx fragiola@latest add {name}"
+            }
         ]
     },
     "projects": [
@@ -45,7 +73,7 @@
             "description": "Copy-paste components on Base UI and Tailwind v4, styled with six palette roles.",
             "kind": "registry",
             "packages": [],
-            "frameworks": ["react"],
+            "frameworks": ["react", "vue", "angular"],
             "repository": "https://github.com/fragiola/ui",
             "keywords": ["components", "tailwind"],
             "docs": "/ui/docs/",
@@ -103,7 +131,21 @@
                     "title": "Select",
                     "description": "A select field built on Base UI.",
                     "docs": "fields/select",
-                    "item": "/r/select.json"
+                    "item": "/r/select.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/select",
+                            "item": "/r/select.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/select",
+                            "item": "/r/vue/select.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add select",
+                            "item": "/r/angular/select.json"
+                        }
+                    }
                 },
                 {
                     "name": "clickable",
@@ -112,7 +154,21 @@
                     "title": "Clickable",
                     "description": "The interactive surface of every control.",
                     "docs": "atoms/clickable",
-                    "item": "/r/clickable.json"
+                    "item": "/r/clickable.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/clickable",
+                            "item": "/r/clickable.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/clickable",
+                            "item": "/r/vue/clickable.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add clickable",
+                            "item": "/r/angular/clickable.json"
+                        }
+                    }
                 },
                 {
                     "name": "popup",
@@ -121,7 +177,21 @@
                     "title": "Popup",
                     "description": "The style family of floating surfaces.",
                     "docs": null,
-                    "item": "/r/popup.json"
+                    "item": "/r/popup.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/popup",
+                            "item": "/r/popup.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/popup",
+                            "item": "/r/vue/popup.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add popup",
+                            "item": "/r/angular/popup.json"
+                        }
+                    }
                 },
                 {
                     "name": "theme",
@@ -130,7 +200,21 @@
                     "title": "Theme",
                     "description": "The base theme: palettes and tokens.",
                     "docs": null,
-                    "item": "/r/theme.json"
+                    "item": "/r/theme.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/theme",
+                            "item": "/r/theme.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/theme",
+                            "item": "/r/vue/theme.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add theme",
+                            "item": "/r/angular/theme.json"
+                        }
+                    }
                 },
                 {
                     "name": "palette-base",
@@ -139,7 +223,21 @@
                     "title": "Base palette",
                     "description": "The default palette's six roles.",
                     "docs": null,
-                    "item": "/r/palette-base.json"
+                    "item": "/r/palette-base.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/palette-base",
+                            "item": "/r/palette-base.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/palette-base",
+                            "item": "/r/vue/palette-base.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add palette-base",
+                            "item": "/r/angular/palette-base.json"
+                        }
+                    }
                 },
                 {
                     "name": "dockable",
@@ -148,7 +246,21 @@
                     "title": "Dockable",
                     "description": "A styled dockable layout on @fragiola/dockable-react.",
                     "docs": "special/dockable",
-                    "item": "/r/dockable.json"
+                    "item": "/r/dockable.json",
+                    "install": {
+                        "react": {
+                            "command": "npx shadcn@latest add @fragiola/dockable",
+                            "item": "/r/dockable.json"
+                        },
+                        "vue": {
+                            "command": "npx shadcn-vue@latest add @fragiola/dockable",
+                            "item": "/r/vue/dockable.json"
+                        },
+                        "angular": {
+                            "command": "npx fragiola@latest add dockable",
+                            "item": "/r/angular/dockable.json"
+                        }
+                    }
                 }
             ],
             "futureField": "ignored by v1 readers"

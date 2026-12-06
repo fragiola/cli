@@ -1,0 +1,8 @@
+{
+    "name": "angular-app",
+    "private": true,
+    "dependencies": {
+        "@angular/core": "21.0.0",
+        "clsx": "2.1.1"
+    }
+}

@@ -14,7 +14,7 @@ export function registerGetInstallCommand(
         {
             title: "Get install commands",
             description:
-                "The exact commands to add Fragiola UI components (the components.json registry entry plus `npx shadcn@latest add @fragiola/…`) and to install Fragiola libraries: one line per framework, each the adapter alone (`npm install @fragiola/<x>-react`), which brings the core. Pass framework to get only that one. Mixed names give both, separated; kind keeps one when a name is both a library and a Fragiola UI component.",
+                "The exact commands to add Fragiola UI components (per framework: the components.json registry entry plus `npx shadcn@latest add @fragiola/…` in React, `npx shadcn-vue@latest add @fragiola/…` in Vue, `npx fragiola@latest add …` in Angular) and to install Fragiola libraries: one line per framework, each the adapter alone (`npm install @fragiola/<x>-react`), which brings the core. Pass framework to get only that one. Mixed names give both, separated; kind keeps one when a name is both a library and a Fragiola UI component.",
             inputSchema: z.object({
                 items: z
                     .array(z.string().min(1))

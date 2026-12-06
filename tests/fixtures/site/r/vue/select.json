@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "select",
+    "type": "registry:ui",
+    "title": "Select",
+    "description": "A select field built on Base UI. (vue)",
+    "dependencies": ["@base-ui/vue"],
+    "registryDependencies": ["@fragiola/clickable", "@fragiola/popup"],
+    "files": [
+        {
+            "path": "registry/vue/component/select.vue",
+            "type": "registry:ui",
+            "target": "@ui/select.vue",
+            "content": "// select for vue (fixture)\n"
+        }
+    ]
+}

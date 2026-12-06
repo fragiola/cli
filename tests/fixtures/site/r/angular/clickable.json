@@ -1,0 +1,15 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "clickable",
+    "type": "registry:ui",
+    "description": "The interactive surface of every control. (angular)",
+    "registryDependencies": ["@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/angular/atom/clickable.ts",
+            "type": "registry:ui",
+            "target": "@components/atoms/clickable.ts",
+            "content": "import { Directive } from \"@angular/core\";\nimport { cn } from \"#/lib/cn\";\n\n@Directive({ selector: \"[frClickable]\" })\nexport class Clickable {\n    readonly cn = cn;\n}\n"
+        }
+    ]
+}

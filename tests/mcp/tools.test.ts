@@ -660,14 +660,13 @@ describe("one kind for a shared name", () => {
     });
 
     it("get_install_command drops the Fragiola UI line for a framework it is not written for", async () => {
-        const angular = await mcp.call("get_install_command", {
+        const svelte = await mcp.call("get_install_command", {
             items: ["dockable"],
-            framework: "angular",
+            framework: "svelte",
         });
-        expect(angular.text).toContain(
-            "npm install @fragiola/dockable-angular",
-        );
-        expect(angular.text).not.toContain("npx shadcn");
+        expect(svelte.text).toContain("Dockable has no svelte adapter.");
+        expect(svelte.text).not.toContain("npx shadcn");
+        expect(svelte.text).not.toContain("Fragiola UI component");
         const react = await mcp.call("get_install_command", {
             items: ["dockable"],
             framework: "react",
@@ -718,5 +717,107 @@ describe("errors that say what exists", () => {
         expect(instructions).not.toContain("State lives in a model");
         expect(instructions).toContain("Most keep their state in a model");
         expect(instructions).toContain("Pass framework to get_docs, get_api");
+    });
+});
+
+describe("Fragiola UI by framework (agent index v1.10)", () => {
+    it("get_component gives the framework's command and its own item", async () => {
+        const angular = await mcp.call("get_component", {
+            names: ["select"],
+            framework: "angular",
+        });
+        expect(angular.text).toContain(
+            "- Add (angular): `npx fragiola@latest add select`",
+        );
+        expect(angular.text).toContain("(angular)");
+        expect(angular.text).toContain(
+            "- registry/angular/component/select.ts",
+        );
+        expect(angular.text).not.toContain("npx shadcn");
+        expect(site.requests).toContain("/r/angular/select.json");
+
+        const vue = await mcp.call("get_component", {
+            names: ["select"],
+            framework: "vue",
+        });
+        expect(vue.text).toContain(
+            "- Add (vue): `npx shadcn-vue@latest add @fragiola/select`",
+        );
+        expect(vue.text).toContain(
+            '- components.json, once per project: `{"registries":{"@fragiola":{"url":"https://fragiola.com/r/vue/{name}.json"}}}`',
+        );
+    });
+
+    it("get_component lists every framework's command without framework", async () => {
+        const { text } = await mcp.call("get_component", { names: ["select"] });
+        expect(text).toContain(
+            [
+                "- Add, by framework (pass framework for the project's alone):",
+                '  - react: `npx shadcn@latest add @fragiola/select` (components.json: `{"registries":{"@fragiola":{"url":"https://fragiola.com/r/{name}.json"}}}`)',
+                '  - vue: `npx shadcn-vue@latest add @fragiola/select` (components.json: `{"registries":{"@fragiola":{"url":"https://fragiola.com/r/vue/{name}.json"}}}`)',
+                "  - angular: `npx fragiola@latest add select`",
+            ].join("\n"),
+        );
+    });
+
+    it("get_component says when Fragiola UI is not published for the framework", async () => {
+        const { text } = await mcp.call("get_component", {
+            names: ["select"],
+            framework: "svelte",
+        });
+        expect(text).toContain(
+            "select: Fragiola UI is not published for svelte. Its frameworks: react, vue, angular.",
+        );
+    });
+
+    it("get_install_command gives one framework's command, or each framework's", async () => {
+        const angular = await mcp.call("get_install_command", {
+            items: ["select", "clickable"],
+            framework: "angular",
+        });
+        expect(angular.text).toContain(
+            "For angular:\n\nAdd the components (the command copies their source and their registry dependencies; no components.json entry is needed):\n\n```bash\nnpx fragiola@latest add select clickable\n```",
+        );
+        expect(angular.text).not.toContain("shadcn");
+
+        const vue = await mcp.call("get_install_command", {
+            items: ["select"],
+            framework: "vue",
+        });
+        expect(vue.text).toContain("https://fragiola.com/r/vue/{name}.json");
+        expect(vue.text).toContain(
+            "npx shadcn-vue@latest add @fragiola/select",
+        );
+
+        const all = await mcp.call("get_install_command", {
+            items: ["select"],
+        });
+        for (const line of [
+            "### react",
+            "npx shadcn@latest add @fragiola/select",
+            "### vue",
+            "npx shadcn-vue@latest add @fragiola/select",
+            "### angular",
+            "npx fragiola@latest add select",
+        ])
+            expect(all.text).toContain(line);
+    });
+
+    it("get_install_command offers the Fragiola UI component of a shared name in the framework", async () => {
+        const { text } = await mcp.call("get_install_command", {
+            items: ["dockable"],
+            framework: "angular",
+        });
+        expect(text).toContain("npm install @fragiola/dockable-angular");
+        expect(text).toContain(
+            '"dockable" is also a Fragiola UI component (source code): `npx fragiola@latest add dockable` (angular).',
+        );
+    });
+
+    it("list_projects names each framework's command", async () => {
+        const { text } = await mcp.call("list_projects");
+        expect(text).toContain(
+            "- Add, by framework (get_install_command with framework gives the setup):\n  - react: `npx shadcn@latest add @fragiola/<name>`\n  - vue: `npx shadcn-vue@latest add @fragiola/<name>`\n  - angular: `npx fragiola@latest add <name>`",
+        );
     });
 });

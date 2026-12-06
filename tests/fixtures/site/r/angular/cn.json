@@ -1,0 +1,13 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "cn",
+    "type": "registry:lib",
+    "dependencies": ["clsx@2.1.1"],
+    "files": [
+        {
+            "path": "registry/angular/lib/cn.ts",
+            "type": "registry:lib",
+            "content": "export function cn(...names: string[]): string {\n    return names.join(\" \");\n}\n"
+        }
+    ]
+}

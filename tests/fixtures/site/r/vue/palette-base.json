@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "palette-base",
+    "type": "registry:file",
+    "title": "Base palette",
+    "description": "The default palette's six roles. (vue)",
+    "dependencies": [],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/vue/palette/palette-base.vue",
+            "type": "registry:file",
+            "target": "@components/atoms/palette-base.vue",
+            "content": "// palette-base for vue (fixture)\n"
+        }
+    ]
+}

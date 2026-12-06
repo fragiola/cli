@@ -65,6 +65,99 @@ export function addCommand(names: string[]): string {
     return `${SHADCN_ADD} ${names.join(" ")}`;
 }
 
+/**
+ * One way to add a Fragiola UI item: in one framework (v1.10's
+ * `registry.frameworks`), or, for an index without frameworks, the shadcn
+ * command (`framework` undefined).
+ */
+export interface UiInstall {
+    framework: string | undefined;
+    /** The command for this one item, ready to run. */
+    command: string;
+    /** The command with `{name}` for any item. */
+    template: string;
+    /** The item in that framework's registry. */
+    item: string;
+    /** The `components.json` entry the command needs, if any. */
+    componentsJson: Record<string, { url: string }> | undefined;
+}
+
+/** The command for several items: the template's `{name}` word once per item. */
+export function commandFor(template: string, names: string[]): string {
+    return template
+        .split(" ")
+        .flatMap((word) =>
+            word.includes("{name}")
+                ? names.map((name) => word.replaceAll("{name}", name))
+                : [word],
+        )
+        .join(" ");
+}
+
+/**
+ * How a Fragiola UI component is added, by framework, from the agent index: its
+ * `install` (v1.10), else the registry's frameworks, else the one shadcn
+ * command. `framework` keeps that framework's line, none when the registry is
+ * not published for it (an index without frameworks keeps its one line).
+ */
+export function uiInstalls(
+    component: Component,
+    registry: Registry | undefined,
+    framework?: string,
+): UiInstall[] {
+    const namespace = registry?.namespace ?? "@fragiola";
+    const frameworks = registry?.frameworks ?? [];
+    if (frameworks.length === 0 && !component.install) {
+        return [
+            {
+                framework: undefined,
+                command: addCommand([registryName(component, namespace)]),
+                template: `${SHADCN_ADD} ${namespace}/{name}`,
+                item: component.item,
+                componentsJson: registry?.componentsJson ?? {
+                    [namespace]: { url: "https://fragiola.com/r/{name}.json" },
+                },
+            },
+        ];
+    }
+    const names = component.install
+        ? Object.keys(component.install)
+        : frameworks.map((entry) => entry.framework);
+    const lines = names.map((name): UiInstall => {
+        const entry = frameworks.find((known) => known.framework === name);
+        const given = component.install?.[name];
+        const template =
+            entry?.command ??
+            given?.command.replace(component.name, "{name}") ??
+            `${SHADCN_ADD} ${namespace}/{name}`;
+        return {
+            framework: name,
+            command: given?.command ?? commandFor(template, [component.name]),
+            template,
+            item:
+                given?.item ??
+                entry?.item.replace("{name}", component.name) ??
+                component.item,
+            componentsJson:
+                entry?.componentsJson ??
+                (entry?.default ? registry?.componentsJson : undefined),
+        };
+    });
+    if (framework === undefined) return lines;
+    const wanted = framework.trim().toLowerCase();
+    return lines.filter((line) => line.framework === wanted);
+}
+
+/** The frameworks Fragiola UI is published for, for "its frameworks: …". */
+export function uiFrameworks(
+    component: Component,
+    registry: Registry | undefined,
+): string[] {
+    return uiInstalls(component, registry).flatMap((line) =>
+        line.framework ? [line.framework] : [],
+    );
+}
+
 /** `npm install …` and `pnpm add …` for a set of packages. */
 export function installCommands(packages: string[]): [string, string] {
     const list = packages.join(" ");
@@ -249,13 +342,39 @@ function alsoLibrary(project: Project): string {
     return `\`${installCommands([first.package])[0]}\` for ${installLabel(first)} (get_install_command lists every framework)`;
 }
 
-function componentsJsonSnippet(registry: Registry | undefined): string {
-    const registries = registry?.componentsJson ?? {
-        "@fragiola": { url: "https://fragiola.com/r/{name}.json" },
-    };
+function componentsJsonSnippet(
+    registries: Record<string, { url: string }>,
+): string {
     return ["```json", JSON.stringify({ registries }, null, 4), "```"].join(
         "\n",
     );
+}
+
+/** The steps that add Fragiola UI items with one command: the components.json entry, then the command. */
+function uiSteps(install: UiInstall, names: string[]): string[] {
+    const command = ["```bash", commandFor(install.template, names), "```"];
+    if (!install.componentsJson)
+        return [
+            "Add the components (the command copies their source and their registry dependencies; no components.json entry is needed):",
+            "",
+            ...command,
+            "",
+        ];
+    return [
+        "1. Add the @fragiola registry to components.json (once per project):",
+        "",
+        componentsJsonSnippet(install.componentsJson),
+        "",
+        "2. Add the components (the CLI copies their source and their registry dependencies):",
+        "",
+        ...command,
+        "",
+    ];
+}
+
+/** "Fragiola UI is not published for svelte. Its frameworks: react, vue, angular." */
+export function uiUnsupported(framework: string, frameworks: string[]): string {
+    return `Fragiola UI is not published for ${framework}. Its frameworks: ${frameworks.join(", ")}. Nothing of it applies to a ${framework} project.`;
 }
 
 export function formatProjects(
@@ -274,8 +393,21 @@ export function formatProjects(
         if (project.kind === "registry") {
             lines.push(
                 `- Components: ${project.components.length} (list_components with project "${project.slug}")`,
-                `- Setup: add the registry to components.json, then \`${SHADCN_ADD} ${registry?.namespace ?? "@fragiola"}/<name>\``,
             );
+            const frameworks = registry?.frameworks ?? [];
+            if (frameworks.length === 0) {
+                lines.push(
+                    `- Setup: add the registry to components.json, then \`${SHADCN_ADD} ${registry?.namespace ?? "@fragiola"}/<name>\``,
+                );
+            } else {
+                lines.push(
+                    "- Add, by framework (get_install_command with framework gives the setup):",
+                    ...frameworks.map(
+                        (entry) =>
+                            `  - ${entry.framework}: \`${entry.command.replace("{name}", "<name>")}\``,
+                    ),
+                );
+            }
         } else {
             lines.push(
                 `- Packages: ${packageLine(project.packages) || "none listed"}`,
@@ -467,20 +599,40 @@ export function formatComponent(input: {
     includeCode: boolean;
     site: string;
     registry: Registry | undefined;
+    /** The project's framework: the item and its command are that framework's. */
+    framework?: string | undefined;
 }): string {
     const { project, component, item, docs, includeCode, site, registry } =
         input;
     const name = registryName(component, registry?.namespace);
+    const installs = uiInstalls(component, registry, input.framework);
     const lines: string[] = [
         `## ${component.title ?? component.name} (Fragiola UI \`${component.name}\`) ${componentTag()}`,
         "",
-        `Kind: Fragiola UI, source code from the shadcn registry. \`${name}\` is its registry name for the shadcn CLI, not an npm package: the code is copied into the project, which owns it.`,
+        `Kind: Fragiola UI, source code from the Fragiola registry. \`${name}\` is its registry name, not an npm package: the add command copies the code into the project, which owns it.`,
         "",
     ];
     const description = item.description ?? component.description;
     if (description) lines.push(description, "");
     lines.push(`- Group: ${component.group} (${item.type})`);
-    lines.push(`- Add: \`${addCommand([name])}\``);
+    const [only] = installs;
+    if (installs.length === 1 && only) {
+        lines.push(
+            `- Add${only.framework ? ` (${only.framework})` : ""}: \`${only.command}\``,
+        );
+        if (only.framework && only.componentsJson)
+            lines.push(
+                `- components.json, once per project: \`${JSON.stringify({ registries: only.componentsJson })}\``,
+            );
+    } else {
+        lines.push(
+            "- Add, by framework (pass framework for the project's alone):",
+            ...installs.map(
+                (line) =>
+                    `  - ${line.framework}: \`${line.command}\`${line.componentsJson ? ` (components.json: \`${JSON.stringify({ registries: line.componentsJson })}\`)` : ""}`,
+            ),
+        );
+    }
     if (item.registryDependencies.length > 0) {
         lines.push(
             `- Registry dependencies (added with it): ${item.registryDependencies.join(", ")}`,
@@ -812,7 +964,7 @@ export function formatInstall(
     registry: Registry | undefined,
     framework?: string,
 ): string {
-    const components = new Set<string>();
+    const components = new Map<string, Component>();
     const libraries = new Map<
         string,
         { project: Project; packages: Package[] }
@@ -828,7 +980,7 @@ export function formatInstall(
         // The first meaning is installed (a library slug or package name before
         // a component of the same name); the others are named, never dropped.
         if (first.type === "component") {
-            components.add(registryName(first.component, registry?.namespace));
+            components.set(first.component.name, first.component);
         } else {
             const { project } = first;
             const asked =
@@ -845,39 +997,61 @@ export function formatInstall(
             libraries.set(project.slug, entry);
         }
         for (const other of found.slice(1)) {
-            // A Fragiola UI component is no option for a framework it is not written for.
-            if (
-                framework !== undefined &&
-                other.type === "component" &&
-                other.project.frameworks.length > 0 &&
-                !other.project.frameworks.includes(
-                    framework.trim().toLowerCase(),
+            if (other.type === "component") {
+                // A Fragiola UI component is no option for a framework it is not published for.
+                const [install] = uiInstalls(
+                    other.component,
+                    registry,
+                    framework,
+                );
+                if (
+                    !install ||
+                    (framework !== undefined &&
+                        install.framework === undefined &&
+                        other.project.frameworks.length > 0 &&
+                        !other.project.frameworks.includes(
+                            framework.trim().toLowerCase(),
+                        ))
                 )
-            )
-                continue;
-            alsoNamed.push(
-                other.type === "component"
-                    ? `"${name}" is also a Fragiola UI component (source code): \`${addCommand([registryName(other.component, registry?.namespace)])}\`.`
-                    : `"${name}" is also the ${other.project.title} library (npm packages): ${alsoLibrary(other.project)}.`,
-            );
+                    continue;
+                alsoNamed.push(
+                    `"${name}" is also a Fragiola UI component (source code): \`${install.command}\`${install.framework ? ` (${install.framework}${framework ? "" : "; get_install_command with framework for another"})` : ""}.`,
+                );
+            } else {
+                alsoNamed.push(
+                    `"${name}" is also the ${other.project.title} library (npm packages): ${alsoLibrary(other.project)}.`,
+                );
+            }
         }
     }
     const lines: string[] = [];
-    if (components.size > 0) {
-        lines.push(
-            "## Fragiola UI (source code)",
-            "",
-            "1. Add the @fragiola registry to components.json (once per project):",
-            "",
-            componentsJsonSnippet(registry),
-            "",
-            "2. Add the components (the shadcn CLI copies their source and their registry dependencies):",
-            "",
-            "```bash",
-            addCommand([...components]),
-            "```",
-            "",
-        );
+    const [sample] = components.values();
+    if (sample) {
+        const names = [...components.keys()];
+        const installs = uiInstalls(sample, registry, framework);
+        lines.push("## Fragiola UI (source code)", "");
+        const [only] = installs;
+        if (installs.length === 0) {
+            lines.push(
+                uiUnsupported(framework ?? "", uiFrameworks(sample, registry)),
+                "",
+            );
+        } else if (installs.length === 1 && only) {
+            if (only.framework) lines.push(`For ${only.framework}:`, "");
+            lines.push(...uiSteps(only, names));
+        } else {
+            lines.push(
+                "Each framework has its own registry and command: use the project's (pass framework to get it alone).",
+                "",
+            );
+            for (const install of installs) {
+                lines.push(
+                    `### ${install.framework}`,
+                    "",
+                    ...uiSteps(install, names),
+                );
+            }
+        }
     }
     if (libraries.size > 0) {
         lines.push("## Libraries (npm packages)", "", ADAPTER_NOTE, "");

@@ -1,0 +1,36 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "button",
+    "type": "registry:ui",
+    "title": "Button",
+    "dependencies": ["@fragiola/primitives-angular@0.3.0"],
+    "devDependencies": ["tw-animate-css"],
+    "registryDependencies": ["@fragiola/clickable", "@fragiola/cn"],
+    "cssVars": {
+        "theme": {
+            "radius-button": "0.5rem"
+        },
+        "light": {
+            "button": "oklch(0.55 0.2 260)"
+        },
+        "dark": {
+            "button": "oklch(0.75 0.15 260)"
+        }
+    },
+    "css": {
+        "@plugin \"tw-animate-css\"": {},
+        "@layer components": {
+            ".fr-button": {
+                "cursor": "pointer"
+            }
+        }
+    },
+    "files": [
+        {
+            "path": "registry/angular/ui/button.ts",
+            "type": "registry:ui",
+            "target": "@ui/button.ts",
+            "content": "import { Component } from \"@angular/core\";\nimport { Clickable } from \"#/components/atoms/clickable\";\nimport { cn } from \"#/lib/cn\";\n\n@Component({ selector: \"fr-button\", hostDirectives: [Clickable], template: \"<ng-content />\" })\nexport class Button {\n    readonly cn = cn;\n}\n"
+        }
+    ]
+}
