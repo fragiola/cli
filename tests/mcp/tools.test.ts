@@ -34,6 +34,10 @@ describe("the server", () => {
         expect(sent).toContain("NPM PACKAGES");
         expect(sent).toContain("npx shadcn@latest add @fragiola/<name>");
         expect(sent).toContain("@fragiola/<x>-react");
+        expect(sent).toContain(
+            "two bases with the same catalog: Fragiola Primitives (the default) and Base UI",
+        );
+        expect(sent).not.toContain("built on Base UI");
     });
 });
 

@@ -24,7 +24,7 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
 | `kind`       | what it is                                                                                                    | how it is consumed                                                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | `"registry"` | **Fragiola UI**: components distributed as **source code** through the shadcn registry. No npm package.       | `npx shadcn@latest add @fragiola/<name>` once `components.json` lists the `@fragiola` registry. The code is the project's own from then on. |
-| `"library"`  | A headless **npm library**: a framework-free core `@fragiola/<x>` and adapters such as `@fragiola/<x>-react`. | `npm install` the core and the adapter, then import them.                                                                                   |
+| `"library"`  | A headless **npm library**: a framework-free core `@fragiola/<x>` and adapters such as `@fragiola/<x>-react`. | `npm install` only the adapter for the project's framework (it depends on the core and re-exports it), then import from it.                 |
 
 ## `/agents/index.json`
 
@@ -39,7 +39,31 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
         "item": "/r/{name}.json",
         "componentsJson": {
             "@fragiola": { "url": "https://fragiola.com/r/{name}.json" }
-        }
+        },
+        "bases": [
+            {
+                "name": "primitives",
+                "title": "Fragiola Primitives",
+                "default": true,
+                "index": "/r/index.json",
+                "item": "/r/{name}.json",
+                "componentsJson": {
+                    "@fragiola": { "url": "https://fragiola.com/r/{name}.json" }
+                }
+            },
+            {
+                "name": "base",
+                "title": "Base UI",
+                "default": false,
+                "index": "/r/base/index.json",
+                "item": "/r/base/{name}.json",
+                "componentsJson": {
+                    "@fragiola": {
+                        "url": "https://fragiola.com/r/base/{name}.json"
+                    }
+                }
+            }
+        ]
     },
     "projects": [
         {
@@ -103,6 +127,23 @@ Every path below is relative to the **base URL**: `https://fragiola.com` by defa
 | `index`          | path                       | the registry index                                         |
 | `item`           | path with `{name}`         | one item                                                   |
 | `componentsJson` | `{ [namespace]: { url } }` | the `registries` entry a project adds to `components.json` |
+| `bases`          | `Base[]`, optional         | the bases Fragiola UI is published on (below)              |
+
+`index`, `item` and `componentsJson` are those of the default base.
+
+### `Base`
+
+Fragiola UI publishes the same catalog on more than one headless base, each with its own registry
+files.
+
+| field            | type                       | required | notes                                                   |
+| ---------------- | -------------------------- | -------- | ------------------------------------------------------- |
+| `name`           | string                     | yes      | the base's id (`primitives`, `base`)                    |
+| `title`          | string                     | yes      | its name (`Fragiola Primitives`, `Base UI`)             |
+| `default`        | boolean                    | yes      | `true` for the one base the `registry` fields point to  |
+| `index`          | path                       | yes      | the registry index of this base                         |
+| `item`           | path with `{name}`         | yes      | one item of this base                                   |
+| `componentsJson` | `{ [namespace]: { url } }` | yes      | the `registries` entry for `components.json`, this base |
 
 ### `Project`
 
