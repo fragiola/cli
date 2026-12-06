@@ -10,7 +10,8 @@ type File = {
 /**
  * The absolute path a registry file is written to, the way shadcn places it:
  * `@ui/`, `@components/`, `@lib/` and `@hooks/` under those aliases' folders,
- * `~/` at the project root, any other target relative to the root, and a file
+ * `~/` at the project root, any other target under `src/` when the project
+ * has one (else the root), and a file
  * without a target by its type (`registry:ui` in the ui folder, …).
  */
 export function targetPath(file: File, root: string, dirs: AliasDirs): string {
@@ -27,7 +28,10 @@ export function targetPath(file: File, root: string, dirs: AliasDirs): string {
         } else if (target.startsWith("~/")) {
             path = join(root, target.slice(2));
         } else {
-            path = join(root, target);
+            // As shadcn does: a project with src/ keeps the files under it.
+            path = target.startsWith("src/")
+                ? join(root, target)
+                : join(dirs.src, target);
         }
     } else {
         const name = basename(file.path);

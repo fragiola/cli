@@ -79,6 +79,8 @@ export type AliasDirs = {
     ui: string;
     lib: string;
     hooks: string;
+    /** Where a plain target goes: `src/` when the project has one, else the root. */
+    src: string;
     /** Aliases no path mapping knows, with the folder used and the mapping to add. */
     notes: string[];
 };
@@ -101,10 +103,11 @@ export async function resolveAliasDirs(
     aliases: Required<Aliases>,
 ): Promise<AliasDirs> {
     const mappings = await readPathMappings(root);
+    const hasSrc = await exists(join(root, "src"));
     const sourceRoot =
         framework === "angular"
             ? join(root, "src", "app")
-            : (await exists(join(root, "src")))
+            : hasSrc
               ? join(root, "src")
               : root;
     const missing = new Set<string>();
@@ -132,5 +135,5 @@ export async function resolveAliasDirs(
         (sigil) =>
             `No tsconfig path maps "${sigil}/": add "paths": { "${sigil}/*": ["${target}"] } to compilerOptions in tsconfig.json so the copied imports resolve.`,
     );
-    return { ...dirs, notes };
+    return { ...dirs, src: hasSrc ? join(root, "src") : root, notes };
 }

@@ -14,6 +14,7 @@ import {
 import { parseJsonc } from "../../src/lib/project/jsonc.ts";
 import { mergeCss } from "../../src/lib/write/css.ts";
 import { rewriteImports } from "../../src/lib/write/rewrite.ts";
+import { targetPath } from "../../src/lib/write/targets.ts";
 import { startServer } from "../helpers/server.ts";
 
 describe("rewriteImports", () => {
@@ -51,6 +52,53 @@ describe("rewriteImports", () => {
     it("leaves the registry's imports alone when the aliases are the same", () => {
         const source = 'import { cn } from "#/lib/cn";\n';
         expect(rewriteImports(source, defaultAliases("angular"))).toBe(source);
+    });
+});
+
+describe("targetPath", () => {
+    const root = "/p";
+    const dirs = {
+        components: "/p/src/components",
+        ui: "/p/src/components/ui",
+        lib: "/p/src/lib",
+        hooks: "/p/src/hooks",
+        src: "/p/src",
+        notes: [],
+    };
+    const at = (file: { path: string; type?: string; target?: string }) =>
+        targetPath(file, root, dirs);
+
+    it("places files as shadcn does", () => {
+        expect(at({ path: "x/dialog.tsx", target: "@ui/dialog.tsx" })).toBe(
+            "/p/src/components/ui/dialog.tsx",
+        );
+        expect(
+            at({
+                path: "x/parts.tsx",
+                target: "@components/families/layer/parts.tsx",
+            }),
+        ).toBe("/p/src/components/families/layer/parts.tsx");
+        expect(at({ path: "x/global.css", target: "styles/global.css" })).toBe(
+            "/p/src/styles/global.css",
+        );
+        expect(at({ path: "x/a.css", target: "src/a.css" })).toBe(
+            "/p/src/a.css",
+        );
+        expect(
+            at({ path: "x/popout.html", target: "~/public/popout.html" }),
+        ).toBe("/p/public/popout.html");
+        expect(at({ path: "x/use-x.ts", type: "registry:hook" })).toBe(
+            "/p/src/hooks/use-x.ts",
+        );
+        expect(at({ path: "x/cn.ts", type: "registry:lib" })).toBe(
+            "/p/src/lib/cn.ts",
+        );
+    });
+
+    it("refuses a target outside the project", () => {
+        expect(() => at({ path: "x", target: "~/../etc/passwd" })).toThrow(
+            "outside the project",
+        );
     });
 });
 
