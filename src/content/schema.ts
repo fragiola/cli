@@ -49,6 +49,14 @@ export const exampleSchema = z.object({
     url: z.string().min(1),
 });
 
+/** How a Fragiola UI component is installed in one framework (v1.10). */
+export const componentInstallSchema = z.object({
+    /** The command, ready to run: `npx shadcn-vue@latest add @fragiola/button`. */
+    command: z.string().min(1),
+    /** The item in that framework's registry: `/r/vue/button.json`. */
+    item: z.string().min(1),
+});
+
 export const componentSchema = z.object({
     name: z.string().min(1),
     type: z.string().min(1),
@@ -57,6 +65,8 @@ export const componentSchema = z.object({
     description: z.string().optional(),
     docs: z.string().nullable(),
     item: z.string().min(1),
+    /** Its install by framework (v1.10): only when the registry declares frameworks. */
+    install: z.record(z.string(), componentInstallSchema).optional(),
 });
 
 export const projectSchema = z.object({
@@ -89,12 +99,26 @@ export const registryBaseSchema = z.object({
     componentsJson: componentsJsonSchema,
 });
 
+/** One framework Fragiola UI's registry is published for (v1.10), with its install command. */
+export const registryFrameworkSchema = z.object({
+    framework: z.string().min(1),
+    /** `true` for the first framework, the one the `registry` paths point to. */
+    default: z.boolean(),
+    index: z.string().min(1),
+    item: z.string().includes("{name}"),
+    /** The command with `{name}` for the item: `npx fragiola@latest add {name}`. */
+    command: z.string().includes("{name}"),
+    /** The `registries` entry the command needs in components.json; absent when it needs none. */
+    componentsJson: componentsJsonSchema.optional(),
+});
+
 export const registrySchema = z.object({
     namespace: z.string().min(1),
     index: z.string().min(1),
     item: z.string().includes("{name}"),
     componentsJson: componentsJsonSchema,
     bases: z.array(registryBaseSchema).optional(),
+    frameworks: z.array(registryFrameworkSchema).optional(),
 });
 
 export const agentIndexSchema = z.object({
@@ -124,6 +148,16 @@ export const registryItemSchema = z.object({
             }),
         )
         .default([]),
+    /** CSS `add` merges into the project's Tailwind file: at-rules and selectors, nested. */
+    css: z.record(z.string(), z.unknown()).optional(),
+    /** CSS variables `add` sets: `theme` in `@theme inline`, `light` in `:root`, `dark` in `.dark`. */
+    cssVars: z
+        .object({
+            theme: z.record(z.string(), z.string()).optional(),
+            light: z.record(z.string(), z.string()).optional(),
+            dark: z.record(z.string(), z.string()).optional(),
+        })
+        .optional(),
     docs: z.string().optional(),
 });
 
@@ -133,5 +167,7 @@ export type Example = z.infer<typeof exampleSchema>;
 export type Component = z.infer<typeof componentSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type Registry = z.infer<typeof registrySchema>;
+export type RegistryFramework = z.infer<typeof registryFrameworkSchema>;
+export type ComponentInstall = z.infer<typeof componentInstallSchema>;
 export type AgentIndex = z.infer<typeof agentIndexSchema>;
 export type RegistryItem = z.infer<typeof registryItemSchema>;

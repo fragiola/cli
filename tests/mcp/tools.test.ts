@@ -660,14 +660,13 @@ describe("one kind for a shared name", () => {
     });
 
     it("get_install_command drops the Fragiola UI line for a framework it is not written for", async () => {
-        const angular = await mcp.call("get_install_command", {
+        const svelte = await mcp.call("get_install_command", {
             items: ["dockable"],
-            framework: "angular",
+            framework: "svelte",
         });
-        expect(angular.text).toContain(
-            "npm install @fragiola/dockable-angular",
-        );
-        expect(angular.text).not.toContain("npx shadcn");
+        expect(svelte.text).toContain("Dockable has no svelte adapter.");
+        expect(svelte.text).not.toContain("npx shadcn");
+        expect(svelte.text).not.toContain("Fragiola UI component");
         const react = await mcp.call("get_install_command", {
             items: ["dockable"],
             framework: "react",
