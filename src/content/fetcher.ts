@@ -37,8 +37,8 @@ export function resolveBaseUrl(baseUrl?: string): string {
 
 /**
  * Reads fragiola.com's agent index and the files it points to. Responses are
- * cached per URL for the life of the client (one MCP server session), so a
- * conversation pays for each file once.
+ * cached per URL for the life of the client (one MCP server session), and the
+ * index is parsed once, so a conversation pays for each file once.
  */
 export function createContentClient(
     options: ContentClientOptions = {},
@@ -47,6 +47,7 @@ export function createContentClient(
     const timeoutMs = options.timeoutMs ?? 15_000;
     const fetchImpl = options.fetch ?? globalThis.fetch;
     const cache = new Map<string, Promise<string>>();
+    let parsedIndex: Promise<AgentIndex> | undefined;
 
     function url(path: string): string {
         if (/^https?:\/\//.test(path)) return path;
@@ -138,7 +139,20 @@ export function createContentClient(
         }
     }
 
-    async function index(): Promise<AgentIndex> {
+    /** The parsed index, kept with its response: one parse per fetch. */
+    function index(): Promise<AgentIndex> {
+        if (!parsedIndex) {
+            const current = loadIndex();
+            // Like a failed request, a failed parse is not kept.
+            current.catch(() => {
+                if (parsedIndex === current) parsedIndex = undefined;
+            });
+            parsedIndex = current;
+        }
+        return parsedIndex;
+    }
+
+    async function loadIndex(): Promise<AgentIndex> {
         const target = url(AGENT_INDEX_PATH);
         const raw = await json(AGENT_INDEX_PATH).catch((error: unknown) => {
             if (error instanceof ContentError && error.code === "NOT_FOUND") {
@@ -215,6 +229,9 @@ export function createContentClient(
         index,
         text,
         registryItem,
-        clear: () => cache.clear(),
+        clear: () => {
+            cache.clear();
+            parsedIndex = undefined;
+        },
     };
 }

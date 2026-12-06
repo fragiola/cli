@@ -5,6 +5,7 @@ import {
     DEFAULT_BASE_URL,
     resolveBaseUrl,
 } from "../../src/content/fetcher.ts";
+import { agentIndexSchema } from "../../src/content/schema.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
 
 let server: TestServer | undefined;
@@ -67,6 +68,56 @@ describe("the content client", () => {
         expect(
             server.requests.filter((path) => path === "/agents/index.json"),
         ).toHaveLength(2);
+    });
+
+    it("parses the index once per fetch, and again after a failure or clear()", async () => {
+        const parse = vi.spyOn(agentIndexSchema, "safeParse");
+        let broken = true;
+        server = await startServer((request, response) => {
+            if (request.url !== "/agents/index.json" || !broken) return false;
+            response
+                .writeHead(200)
+                .end(JSON.stringify({ version: 1, projects: "nope" }));
+            return true;
+        });
+        try {
+            const client = createContentClient({ baseUrl: server.url });
+            // A failed parse is not kept: the next call fetches and parses again.
+            expect((await rejection(client.index())).code).toBe(
+                "INVALID_INDEX",
+            );
+            broken = false;
+            client.clear();
+            parse.mockClear();
+
+            const [first, second] = await Promise.all([
+                client.index(),
+                client.index(),
+            ]);
+            expect(await client.index()).toBe(first);
+            expect(second).toBe(first);
+            expect(parse).toHaveBeenCalledTimes(1);
+
+            client.clear();
+            expect(await client.index()).not.toBe(first);
+            expect(parse).toHaveBeenCalledTimes(2);
+        } finally {
+            parse.mockRestore();
+        }
+    });
+
+    it("retries the index after a failed request", async () => {
+        let calls = 0;
+        server = await startServer((request, response) => {
+            if (request.url !== "/agents/index.json") return false;
+            calls += 1;
+            if (calls > 1) return false;
+            response.writeHead(503, "Service Unavailable").end();
+            return true;
+        });
+        const client = createContentClient({ baseUrl: server.url });
+        expect((await rejection(client.index())).code).toBe("HTTP");
+        expect((await client.index()).projects).toHaveLength(3);
     });
 
     it("reads Markdown and registry items", async () => {
