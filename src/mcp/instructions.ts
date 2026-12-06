@@ -6,7 +6,7 @@
 export const instructions = `Fragiola (https://fragiola.com) is an ecosystem of components and libraries for the web. It has TWO KINDS of components, consumed in different ways. Always tell them apart:
 
 1. Fragiola UI: SOURCE CODE (kind "registry").
-   - Components distributed through the shadcn registry, built on Base UI and Tailwind v4.
+   - Components distributed through the shadcn registry, built on headless primitives and Tailwind v4. They come on two bases with the same catalog: Fragiola Primitives (the default) and Base UI.
    - They are copied into the project, which owns and edits them. There is no npm package to import.
    - Setup: add the "@fragiola" registry to components.json, then run \`npx shadcn@latest add @fragiola/<name>\`.
    - Styling uses six palette roles (base, soft, line, contrast, accent, ring), never fixed colours. Elements are swapped with the \`render\` prop, never \`asChild\`.

@@ -72,11 +72,27 @@ export const projectSchema = z.object({
     components: z.array(componentSchema).default([]),
 });
 
+const componentsJsonSchema = z.record(
+    z.string(),
+    z.object({ url: z.string().min(1) }),
+);
+
+/** One headless base Fragiola UI is published on, with its own registry files. */
+export const registryBaseSchema = z.object({
+    name: z.string().min(1),
+    title: z.string().min(1),
+    default: z.boolean(),
+    index: z.string().min(1),
+    item: z.string().includes("{name}"),
+    componentsJson: componentsJsonSchema,
+});
+
 export const registrySchema = z.object({
     namespace: z.string().min(1),
     index: z.string().min(1),
     item: z.string().includes("{name}"),
-    componentsJson: z.record(z.string(), z.object({ url: z.string().min(1) })),
+    componentsJson: componentsJsonSchema,
+    bases: z.array(registryBaseSchema).optional(),
 });
 
 export const agentIndexSchema = z.object({

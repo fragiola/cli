@@ -7,10 +7,10 @@ APIs and how to install each.
 
 Fragiola has **two kinds of components**, and the server always says which one an item is:
 
-| kind            | what it is                                                                                                                 | how it is used                                                                                                 |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| **Fragiola UI** | components as **source code**, distributed through the shadcn registry (Base UI + Tailwind v4)                             | `npx shadcn@latest add @fragiola/<name>`: the code is copied into the project, which owns it                   |
-| **Libraries**   | headless **npm packages**: a core `@fragiola/<x>` and adapters `@fragiola/<x>-react` (Dockable, Data Grid, Grid Layout, …) | `npm install @fragiola/<x>-react` (the adapter for your framework, which brings the core), then import from it |
+| kind            | what it is                                                                                                                         | how it is used                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| **Fragiola UI** | components as **source code**, distributed through the shadcn registry (Fragiola Primitives by default, or Base UI, + Tailwind v4) | `npx shadcn@latest add @fragiola/<name>`: the code is copied into the project, which owns it                   |
+| **Libraries**   | headless **npm packages**: a core `@fragiola/<x>` and adapters `@fragiola/<x>-react` (Dockable, Data Grid, Grid Layout, …)         | `npm install @fragiola/<x>-react` (the adapter for your framework, which brings the core), then import from it |
 
 ## Setup
 

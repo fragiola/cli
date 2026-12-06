@@ -23,6 +23,37 @@ describe("the agent index schema", () => {
         expect(index.projects[0]).not.toHaveProperty("futureField");
     });
 
+    it("keeps the registry's bases, and parses a registry without them", () => {
+        const fixture = read("agents/index.json") as {
+            registry: Record<string, unknown>;
+        };
+        const index = agentIndexSchema.parse(fixture);
+        expect(
+            index.registry?.bases?.map((base) => [
+                base.name,
+                base.title,
+                base.default,
+                base.item,
+            ]),
+        ).toEqual([
+            ["primitives", "Fragiola Primitives", true, "/r/{name}.json"],
+            ["base", "Base UI", false, "/r/base/{name}.json"],
+        ]);
+        const { bases: _bases, ...withoutBases } = fixture.registry;
+        const older = agentIndexSchema.parse({
+            ...fixture,
+            registry: withoutBases,
+        });
+        expect(older.registry?.namespace).toBe("@fragiola");
+        expect(older.registry?.bases).toBeUndefined();
+        expect(
+            agentIndexSchema.safeParse({
+                ...fixture,
+                registry: { ...fixture.registry, bases: [{ name: "base" }] },
+            }).success,
+        ).toBe(false);
+    });
+
     it("fills the optional lists with empty arrays", () => {
         const index = agentIndexSchema.parse({
             version: 1,

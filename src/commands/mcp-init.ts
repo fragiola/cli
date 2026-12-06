@@ -1,3 +1,4 @@
+import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { Command, Option } from "commander";
@@ -133,7 +134,8 @@ async function promptClient(): Promise<string> {
 }
 
 /**
- * Writes (or merges) the client's MCP config in the project. Returns the file
+ * Writes (or merges) the client's MCP config in the project, which must exist
+ * (`options.cwd` is never created). Returns the file
  * written, or `undefined` for a client configured outside the project.
  */
 export async function initClient(
@@ -158,11 +160,22 @@ export async function initClient(
             `Unknown client "${name}". Use one of: ${clientNames.join(", ")}.`,
         );
     }
+    const directory = resolve(options.cwd);
+    // A mistyped path is an error, not a new project nobody opens.
+    const isDirectory = await stat(directory).then(
+        (stats) => stats.isDirectory(),
+        () => false,
+    );
+    if (!isDirectory) {
+        throw new Error(
+            `${directory} is not a directory. Run fragiola mcp init in the project, or point --cwd at it.`,
+        );
+    }
     if (!client.configPath || !client.config) {
         print(client.next);
         return undefined;
     }
-    const file = resolve(options.cwd, client.configPath);
+    const file = resolve(directory, client.configPath);
     await mergeJsonFile(file, client.config, client.entry);
     print(
         `Configured the Fragiola MCP server for ${client.label} in ${client.configPath}.`,
@@ -182,11 +195,21 @@ export function mcpInitCommand(): Command {
                 clientNames,
             ),
         )
-        .option("-c, --cwd <dir>", "the project directory", process.cwd())
-        .action(async (options: { client?: string; cwd: string }) => {
-            await initClient({
-                cwd: options.cwd,
-                ...(options.client ? { client: options.client } : {}),
-            });
-        });
+        .option(
+            "-c, --cwd <dir>",
+            "the project directory (default: the mcp command's --cwd, then the current directory)",
+        )
+        .action(
+            async (
+                options: { client?: string; cwd?: string },
+                command: Command,
+            ) => {
+                // `fragiola mcp --cwd <dir> init`: the parent's option applies here too.
+                const inherited = command.parent?.opts<{ cwd?: string }>().cwd;
+                await initClient({
+                    cwd: options.cwd ?? inherited ?? process.cwd(),
+                    ...(options.client ? { client: options.client } : {}),
+                });
+            },
+        );
 }

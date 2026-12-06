@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -166,6 +166,24 @@ describe("fragiola mcp init", () => {
         });
     });
 
+    it("fails on a project directory that does not exist, and creates nothing", async () => {
+        const missing = join(cwd, "tpyo", "app");
+        await expect(init("claude", { cwd: missing })).rejects.toThrow(
+            `${missing} is not a directory`,
+        );
+        for (const client of ["cursor", "codex"]) {
+            await expect(init(client, { cwd: missing })).rejects.toThrow(
+                "is not a directory",
+            );
+        }
+        await writeFile(join(cwd, "a-file"), "");
+        await expect(
+            init("claude", { cwd: join(cwd, "a-file") }),
+        ).rejects.toThrow("is not a directory");
+        expect(await readdir(cwd)).toEqual(["a-file"]);
+        expect(printed).toEqual([]);
+    });
+
     it("rejects an unknown client", async () => {
         await expect(init("emacs")).rejects.toThrow('Unknown client "emacs"');
     });
@@ -191,6 +209,60 @@ describe("the built command", () => {
         expect(await readJson(".mcp.json")).toMatchObject({
             mcpServers: { fragiola: { command: "npx" } },
         });
+    });
+
+    it("honours --cwd given before init, and init's own --cwd over it", async () => {
+        const shell = await mkdtemp(join(tmpdir(), "fragiola-init-shell-"));
+        const other = await mkdtemp(join(tmpdir(), "fragiola-init-other-"));
+        try {
+            execFileSync(
+                "node",
+                [bin, "mcp", "--cwd", cwd, "init", "--client", "claude"],
+                { stdio: "pipe", cwd: shell },
+            );
+            expect(await readJson(".mcp.json")).toMatchObject({
+                mcpServers: { fragiola: { command: "npx" } },
+            });
+            expect(await readdir(shell)).toEqual([]);
+
+            execFileSync(
+                "node",
+                [
+                    bin,
+                    "mcp",
+                    "--cwd",
+                    cwd,
+                    "init",
+                    "--client",
+                    "cursor",
+                    "--cwd",
+                    other,
+                ],
+                { stdio: "pipe", cwd: shell },
+            );
+            expect(await readdir(other)).toEqual([".cursor"]);
+            expect(await readdir(cwd)).toEqual([".mcp.json"]);
+            expect(await readdir(shell)).toEqual([]);
+        } finally {
+            await rm(shell, { recursive: true, force: true });
+            await rm(other, { recursive: true, force: true });
+        }
+    });
+
+    it("fails on a --cwd that does not exist, and creates nothing", async () => {
+        const missing = join(cwd, "tpyo", "app");
+        for (const args of [
+            ["mcp", "init", "--client", "claude", "--cwd", missing],
+            ["mcp", "--cwd", missing, "init", "--client", "claude"],
+        ]) {
+            const result = spawnSync("node", [bin, ...args], {
+                encoding: "utf8",
+            });
+            expect(result.status).toBe(1);
+            expect(result.stdout).toBe("");
+            expect(result.stderr).toContain(`${missing} is not a directory`);
+        }
+        expect(await readdir(cwd)).toEqual([]);
     });
 
     it("fails without --client outside a terminal, and on an unknown client", () => {

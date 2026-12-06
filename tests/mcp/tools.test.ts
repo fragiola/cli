@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { agentIndexSchema } from "../../src/content/schema.ts";
 import { instructions, toolNames } from "../../src/mcp/index.ts";
 import { type Connected, connect } from "../helpers/mcp.ts";
 import { startServer, type TestServer } from "../helpers/server.ts";
@@ -33,6 +34,10 @@ describe("the server", () => {
         expect(sent).toContain("NPM PACKAGES");
         expect(sent).toContain("npx shadcn@latest add @fragiola/<name>");
         expect(sent).toContain("@fragiola/<x>-react");
+        expect(sent).toContain(
+            "two bases with the same catalog: Fragiola Primitives (the default) and Base UI",
+        );
+        expect(sent).not.toContain("built on Base UI");
     });
 });
 
@@ -318,6 +323,36 @@ describe("get_install_command", () => {
         expect(text).not.toContain(
             "@fragiola/grid-layout @fragiola/grid-layout-react",
         );
+    });
+
+    it("installs a library once when two items name it", async () => {
+        const { text } = await mcp.call("get_install_command", {
+            items: ["dockable", "@fragiola/dockable-react", "dockable"],
+        });
+        for (const line of [
+            "npm install @fragiola/dockable-react",
+            "npm install @fragiola/dockable-vue",
+            "npm install @fragiola/dockable-angular",
+        ]) {
+            expect(text.split("\n").filter((row) => row === line)).toEqual([
+                line,
+            ]);
+        }
+    });
+
+    it("parses the index once, however many items a call resolves", async () => {
+        const parse = vi.spyOn(agentIndexSchema, "safeParse");
+        const fresh = await connect(site.url);
+        try {
+            await fresh.call("get_install_command", {
+                items: ["dockable", "@fragiola/dockable-react", "select"],
+            });
+            await fresh.call("list_projects");
+            expect(parse).toHaveBeenCalledTimes(1);
+        } finally {
+            parse.mockRestore();
+            await fresh.close();
+        }
     });
 
     it("rejects an empty list", async () => {

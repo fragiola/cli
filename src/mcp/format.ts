@@ -562,7 +562,9 @@ export function formatInstall(
                 packages: [],
             };
             for (const pkg of asked) {
-                if (!entry.packages.includes(pkg)) entry.packages.push(pkg);
+                if (!entry.packages.some((known) => known.name === pkg.name)) {
+                    entry.packages.push(pkg);
+                }
             }
             libraries.set(project.slug, entry);
         }
