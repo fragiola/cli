@@ -1,8 +1,10 @@
 # fragiola — the Fragiola CLI
 
-The `fragiola` npm package. Today it has one command, `fragiola mcp`, an MCP server (stdio) that
-gives AI agents an agent-facing view of fragiola.com: the components, their docs, the libraries'
-APIs and how to install each. `fragiola/mcp` exports the same server for embedding.
+The `fragiola` npm package. `fragiola mcp` is an MCP server (stdio) that gives AI agents an
+agent-facing view of fragiola.com: the components, their docs, the libraries' APIs and how to
+install each. `fragiola/mcp` exports the same server for embedding. `fragiola add` installs
+Fragiola UI items from the registry of the project's framework (Angular's install command; it
+works in Vue and React too), the way shadcn's `add` does.
 
 Fragiola has **two kinds of components**, and every output of this CLI keeps them apart:
 
@@ -58,7 +60,11 @@ src/commands/        one file per command
 src/content/         the agent index: schema, fetcher, catalog queries
 src/mcp/             the MCP server (`fragiola/mcp`), its tools and formatters
 src/lib/             small shared helpers (log, package metadata, JSON files)
-tests/               Vitest, mirroring src/; fixtures and the local server in tests/
+src/lib/project/     `add`: framework, package manager, components.json, tsconfig aliases
+src/lib/registry/    `add`: the framework's registry and the walk of registry dependencies
+src/lib/write/       `add`: file targets, import rewriting, CSS merging
+tests/               Vitest, mirroring src/; fixtures (the site under fixtures/site/, sample
+                     projects under fixtures/projects/) and the local server in tests/
 scripts/             check-package.ts (`pnpm check:package`, run by CI and the release)
 .changeset/          pending changesets and the Changesets config
 docs/agent-index.md  the contract fragiola.com emits
