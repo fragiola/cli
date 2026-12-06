@@ -19,6 +19,7 @@ describe("the agent index schema", () => {
             ["ui", "registry"],
             ["dockable", "library"],
             ["grid-layout", "library"],
+            ["tree", "library"],
         ]);
         expect(index.projects[0]).not.toHaveProperty("futureField");
     });

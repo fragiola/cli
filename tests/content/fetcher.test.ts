@@ -58,7 +58,7 @@ describe("the content client", () => {
         const client = createContentClient({ baseUrl: server.url });
         const index = await client.index();
         await client.index();
-        expect(index.projects).toHaveLength(3);
+        expect(index.projects).toHaveLength(4);
         expect(
             server.requests.filter((path) => path === "/agents/index.json"),
         ).toHaveLength(1);
@@ -117,7 +117,7 @@ describe("the content client", () => {
         });
         const client = createContentClient({ baseUrl: server.url });
         expect((await rejection(client.index())).code).toBe("HTTP");
-        expect((await client.index()).projects).toHaveLength(3);
+        expect((await client.index()).projects).toHaveLength(4);
     });
 
     it("reads Markdown and registry items", async () => {

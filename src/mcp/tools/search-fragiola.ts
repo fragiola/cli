@@ -1,7 +1,13 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Catalog } from "../../content/catalog.ts";
-import { kindField, limitField, offsetField, windowOf } from "../fields.ts";
+import {
+    kindField,
+    limitField,
+    offsetField,
+    projectFilterField,
+    windowOf,
+} from "../fields.ts";
 import { formatSearch } from "../format.ts";
 import { tool } from "../tool.ts";
 
@@ -14,7 +20,7 @@ export function registerSearchFragiola(
         {
             title: "Search Fragiola",
             description:
-                'Fuzzy search over Fragiola UI components and every docs page (concepts, guides, API) of every project. Use it to find the right component or page for a need ("select", "drag and drop", "theming"). Results say the kind and the tool to call next.',
+                'Search over the projects, Fragiola UI components, every docs page (concepts, guides, API) and the examples. Use it to find the right project, component, page or example for a need ("select", "drag and drop", "gantt task dependencies"): a few words work better than a sentence. project keeps one project\'s results. Results say the kind and the tool to call next.',
             inputSchema: z.object({
                 query: z
                     .string()
@@ -23,6 +29,7 @@ export function registerSearchFragiola(
                         "What to look for: a component name, a feature or a topic.",
                     ),
                 kind: kindField,
+                project: projectFilterField,
                 limit: limitField,
                 offset: offsetField,
             }),
@@ -30,12 +37,19 @@ export function registerSearchFragiola(
         },
         tool("search_fragiola", async (args) => {
             const index = await catalog.index();
-            const hits = await catalog.search(args.query, args.kind ?? "all");
+            const hits = await catalog.search(
+                args.query,
+                args.kind ?? "all",
+                0,
+                args.project,
+            );
             return formatSearch(
                 args.query,
                 hits,
                 windowOf(args),
                 index.registry?.namespace,
+                index.site,
+                args.project ? await catalog.project(args.project) : undefined,
             );
         }),
     );

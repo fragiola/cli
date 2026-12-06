@@ -37,6 +37,8 @@ export const pageSchema = z.object({
     api: z.boolean(),
     url: z.string().min(1),
     markdown: z.string().min(1),
+    /** The page for one framework, by framework: only on a page with framework blocks. */
+    frameworkMarkdown: z.record(z.string(), z.string().min(1)).optional(),
 });
 
 export const exampleSchema = z.object({

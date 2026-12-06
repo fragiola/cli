@@ -1,7 +1,15 @@
-import type { CatalogEntry, Resolved, SearchHit } from "../content/catalog.ts";
+import {
+    type CatalogEntry,
+    leaf,
+    packageFramework,
+    projectFrameworks,
+    type Resolved,
+    type SearchHit,
+} from "../content/catalog.ts";
 import { ContentError } from "../content/errors.ts";
 import type {
     Component,
+    Example,
     Package,
     Page,
     Project,
@@ -117,19 +125,97 @@ export function adapterFrameworks(packages: Package[]): string[] {
 }
 
 const ADAPTER_NOTE =
-    "Install the adapter for the project's framework: it depends on the core and re-exports it, so the app imports everything from the adapter. Never install several adapters, nor the core next to an adapter.";
+    "Install the adapter for the project's framework: it depends on the core, so one install is enough, and the app imports from the adapter as the library's docs show. Never install several adapters, nor the core next to an adapter.";
 
-/** The package an API page documents: the one named in its section label, else the core. */
-export function pagePackage(
+/** The packages a section label names: `API: primitives (@fragiola/x-react, @fragiola/x-vue)`. */
+export function sectionPackages(section: string): string[] {
+    const inside = section.match(/\(([^)]*)\)/)?.[1] ?? "";
+    return inside.match(/@[\w./-]+/g) ?? [];
+}
+
+/** The adapter package of a project for a framework. */
+export function adapterPackage(
+    project: Project,
+    framework: string | undefined,
+): string | undefined {
+    if (!framework) return undefined;
+    return project.packages.find((pkg) => packageFramework(pkg) === framework)
+        ?.name;
+}
+
+/**
+ * The packages a page documents: the ones its section label names, narrowed to the framework's
+ * adapter when the label names it. An API section naming no package is about the adapters (a
+ * core section names the core), so it is the framework's adapter, else every package.
+ */
+export function pagePackages(
     project: Project,
     page: Page | undefined,
-): string | undefined {
-    const named = page?.section.match(/\((@[^)\s]+)\)/)?.[1];
-    if (named) return named;
-    return (
-        project.packages.find((pkg) => pkg.role === "core")?.name ??
-        project.packages[0]?.name
+    framework?: string,
+): string[] {
+    const named = page ? sectionPackages(page.section) : [];
+    const adapter = adapterPackage(project, framework);
+    if (named.length > 0)
+        return adapter && named.includes(adapter) ? [adapter] : named;
+    if (adapter) return [adapter];
+    if (page?.api) return project.packages.map((pkg) => pkg.name);
+    const core =
+        project.packages.find((pkg) => pkg.role === "core") ??
+        project.packages[0];
+    return core ? [core.name] : [];
+}
+
+/**
+ * The API page of a project for one framework, when it has one: the page named after the
+ * framework (`api/vue`, `api/primitives/angular`), else the only page of a section that names
+ * that adapter alone.
+ */
+export function frameworkApiPage(
+    project: Project,
+    framework: string | undefined,
+): Page | undefined {
+    if (!framework) return undefined;
+    const api = project.pages.filter((page) => page.api);
+    const byName = api.find((page) => leaf(page.path) === framework);
+    if (byName) return byName;
+    const adapter = adapterPackage(project, framework);
+    if (!adapter) return undefined;
+    const own = api.filter((page) => {
+        const named = sectionPackages(page.section);
+        return named.length === 1 && named[0] === adapter;
+    });
+    return own.length === 1 ? own[0] : undefined;
+}
+
+/** Whether an API page belongs to another framework than the one asked for. */
+function ofOtherFramework(
+    project: Project,
+    page: Page,
+    framework: string,
+): boolean {
+    const name = leaf(page.path);
+    if (name === framework) return false;
+    const frameworks = projectFrameworks(project);
+    if (frameworks.includes(name)) return true;
+    const adapters = new Set(
+        project.packages
+            .filter((pkg) => pkg.role === "adapter")
+            .map((pkg) => pkg.name),
     );
+    const named = sectionPackages(page.section).filter((pkg) =>
+        adapters.has(pkg),
+    );
+    const own = adapterPackage(project, framework);
+    return named.length > 0 && !(own !== undefined && named.includes(own));
+}
+
+/** The answer for a framework a project is not available in: what it has, and no page. */
+export function formatUnsupported(project: Project, framework: string): string {
+    const known = projectFrameworks(project);
+    const has = known.length > 0 ? known.join(", ") : "none listed";
+    return project.kind === "registry"
+        ? `${project.title} is not available for ${framework}: its components are ${has} source code. Nothing of it applies to a ${framework} project.`
+        : `${project.title} has no ${framework} adapter. Its frameworks: ${has}. Nothing in its docs is written for ${framework}: call again with one of those frameworks, or without framework to read the page for all of them.`;
 }
 
 export function componentTag(): string {
@@ -246,10 +332,9 @@ function entryLines(
             `  Details: get_component { names: ["${project.slug}"] }`,
         ];
     }
-    const pkg = pagePackage(project, page);
     const about = page.description ? ` - ${page.description}` : "";
     return [
-        `- ${project.slug}/${page.path}: ${page.title}${about} ${libraryTag(pkg ? [pkg] : [])}`,
+        `- ${project.slug}/${page.path}: ${page.title}${about} ${libraryTag(pagePackages(project, page))}`,
         `  Details: get_api { project: "${project.slug}", name: "${page.path}" }`,
     ];
 }
@@ -290,21 +375,44 @@ export function formatEntries(
     return lines.join("\n").trimEnd();
 }
 
+/** An example of a project: where it runs. No tool returns an example's source. */
+export function formatExample(
+    project: Project,
+    example: Example,
+    site: string,
+): string {
+    const about = example.description ? `\n\n${example.description}` : "";
+    return [
+        `## ${example.title} (example \`${example.id}\` of ${project.title})${about}`,
+        "",
+        `- Live example and its code: ${absolute(site, example.url)}`,
+        ...(example.level ? [`- Group: ${example.level}`] : []),
+        "",
+        `Examples run on the site: no tool returns their source. For code to copy, read the docs page on the same topic: get_docs { project: "${project.slug}" } lists them.`,
+    ].join("\n");
+}
+
 export function formatSearch(
     query: string,
     hits: SearchHit[],
     window: Window,
     namespace: string | undefined,
+    site = "",
+    project?: Project,
 ): string {
     if (hits.length === 0) {
-        return `No Fragiola components or docs pages match "${query}". Try a broader term, or list_components.`;
+        const where = project ? ` in ${project.title}` : "";
+        const next = project
+            ? `get_docs { project: "${project.slug}" } lists its pages`
+            : "list_projects names every project";
+        return `No Fragiola components, docs pages, projects or examples match "${query}"${where}. Try fewer or other words (the name of the feature, not a sentence); ${next}.`;
     }
     const shown = paginate(hits, window);
     if (shown.length === 0) {
         return `There are ${hits.length} results for "${query}"; offset ${window.offset} is past the end. Use a smaller offset.`;
     }
     const lines: string[] = [
-        `Found ${hits.length} results for "${query}".`,
+        `Found ${hits.length} results for "${query}"${project ? ` in ${project.title}` : ""}.`,
         "",
     ];
     for (const hit of shown) {
@@ -315,15 +423,36 @@ export function formatSearch(
             );
             continue;
         }
-        const { project, page } = hit;
+        if (hit.type === "project") {
+            const { project: owner } = hit;
+            lines.push(
+                `- ${owner.title} (\`${owner.slug}\`) - ${owner.description} [project · ${kindLabel(owner)}]`,
+                owner.kind === "registry"
+                    ? `  Next: list_components { project: "${owner.slug}" } · get_docs { project: "${owner.slug}" }`
+                    : `  Next: get_install_command { items: ["${owner.slug}"], framework } · get_docs { project: "${owner.slug}" }`,
+            );
+            continue;
+        }
+        if (hit.type === "example") {
+            const { project: owner, example } = hit;
+            const about = example.description
+                ? ` - ${example.description}`
+                : "";
+            lines.push(
+                `- ${owner.title} › Example › ${example.title}${about} [example · runs on the site]`,
+                `  Open: ${absolute(site, example.url)}`,
+            );
+            continue;
+        }
+        const { project: owner, page } = hit;
         const tag =
-            project.kind === "registry"
+            owner.kind === "registry"
                 ? "[ui docs]"
-                : `[library docs · ${pagePackage(project, page) ?? project.slug}]`;
+                : `[library docs · ${pagePackages(owner, page).join(", ") || owner.slug}]`;
         const about = page.description ? ` - ${page.description}` : "";
         lines.push(
-            `- ${project.title} › ${page.section} › ${page.title}${about} ${tag}`,
-            `  Read: get_docs { project: "${project.slug}", path: "${page.path}" }`,
+            `- ${owner.title} › ${page.section} › ${page.title}${about} ${tag}`,
+            `  Read: get_docs { project: "${owner.slug}", path: "${page.path}" }`,
         );
     }
     lines.push("", pageFooter(hits.length, shown.length, window));
@@ -446,7 +575,7 @@ function apiLine(project: Project, page: Page): string {
     return `- ${page.path}: ${page.title}${about} (${page.section}). get_api { project: "${project.slug}", name: "${page.path}" }`;
 }
 
-export function formatApiList(project: Project): string {
+export function formatApiList(project: Project, framework?: string): string {
     if (project.kind === "registry") {
         return `${project.title} is source code, not a library: its components have no API package. Read a component with get_component, or its docs with get_docs { project: "${project.slug}" }.`;
     }
@@ -465,17 +594,39 @@ export function formatApiList(project: Project): string {
         ];
         return lines.join("\n");
     }
-    const sections = groupBySection(api);
+    // For one framework: its adapter's pages and the shared ones; the other adapters' are named.
+    const shown = framework
+        ? api.filter((page) => !ofOtherFramework(project, page, framework))
+        : api;
+    const hidden = api.filter((page) => !shown.includes(page));
+    const sections = groupBySection(shown);
     const lines: string[] = [
-        `${project.title} API reference (${api.length} pages).`,
+        framework
+            ? `${project.title} API reference for ${framework} (${shown.length} of ${api.length} pages).`
+            : `${project.title} API reference (${api.length} pages).`,
         "",
     ];
+    const own = frameworkApiPage(project, framework);
+    if (framework && own) {
+        lines.push(
+            `Start with ${own.path} (${own.title}): it is the ${framework} reference. get_api { project: "${project.slug}", name: "${own.path}" }`,
+            "",
+        );
+    }
     for (const [section, pages] of sections) {
         lines.push(
             `## ${section}`,
             "",
             ...pages.map((page) => apiLine(project, page)),
             "",
+        );
+    }
+    if (hidden.length > 0) {
+        const others = [...groupBySection(hidden)].map(
+            ([section, pages]) => `${section} (${pages.length})`,
+        );
+        lines.push(
+            `Not listed, other frameworks: ${others.join("; ")}. When a ${framework} page refers to one of them, read it by name; get_api without framework lists them all.`,
         );
     }
     return lines.join("\n").trimEnd();
@@ -491,23 +642,117 @@ function groupBySection(pages: Page[]): Map<string, Page[]> {
     return sections;
 }
 
-export function formatPageList(project: Project, site: string): string {
+export function formatPageList(
+    project: Project,
+    site: string,
+    section?: string,
+): string {
     if (project.pages.length === 0)
         return `${project.title} has no docs pages.`;
+    const groups = [...groupBySection(project.pages)];
+    const wanted = section?.trim().toLowerCase();
+    const shown = wanted
+        ? groups.filter(([label]) => label.toLowerCase().startsWith(wanted))
+        : groups;
+    if (wanted && shown.length === 0) {
+        throw new ContentError(
+            "NOT_FOUND",
+            `${project.title} has no docs section starting with "${section}".`,
+            {
+                suggestion: `Its sections: ${groups.map(([label]) => label).join("; ")}.`,
+            },
+        );
+    }
+    const count = shown.reduce((sum, [, pages]) => sum + pages.length, 0);
     const lines: string[] = [
-        `${project.title} docs (${project.pages.length} pages, ${kindLabel(project)}). Read one with get_docs { project: "${project.slug}", path: "<path>" }.`,
+        wanted
+            ? `${project.title} docs, ${count} of ${project.pages.length} pages (${kindLabel(project)}). Read one with get_docs { project: "${project.slug}", path: "<path>" }.`
+            : `${project.title} docs (${project.pages.length} pages, ${kindLabel(project)}). Read one with get_docs { project: "${project.slug}", path: "<path>" }.`,
         "",
     ];
-    for (const [section, pages] of groupBySection(project.pages)) {
-        lines.push(`## ${section}`, "");
+    for (const [label, pages] of shown) {
+        lines.push(`## ${label}`, "");
         for (const page of pages) {
             const about = page.description ? ` - ${page.description}` : "";
             lines.push(`- ${page.path}: ${page.title}${about}`);
         }
         lines.push("");
     }
+    if (wanted) {
+        const rest = groups
+            .filter((group) => !shown.includes(group))
+            .map(([label, pages]) => `${label} (${pages.length})`);
+        if (rest.length > 0)
+            lines.push(`Other sections: ${rest.join("; ")}.`, "");
+    }
     lines.push(`Site: ${absolute(site, project.docs)}`);
     return lines.join("\n");
+}
+
+/** `Common props` / `#common-props` → `common-props`: a heading as site links name it. */
+function anchorOf(text: string): string {
+    return text
+        .trim()
+        .toLowerCase()
+        .replace(/^#+\s*/, "")
+        .replace(/[`*_~]/g, "")
+        .replace(/[^\p{L}\p{N}\s-]/gu, "")
+        .trim()
+        .replace(/\s+/g, "-");
+}
+
+/**
+ * The part of a Markdown page under one heading: from the heading to the next one of the same
+ * or a higher level. The heading is matched by its text or its anchor. Headings inside code
+ * blocks are not headings.
+ */
+export function pagePart(
+    markdown: string,
+    heading: string,
+    title: string,
+): string {
+    const lines = markdown.split("\n");
+    const headings: { line: number; level: number; text: string }[] = [];
+    let fence: string | undefined;
+    for (const [index, line] of lines.entries()) {
+        const mark = line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+        if (mark) {
+            if (!fence) fence = mark[0];
+            else if (mark[0] === fence) fence = undefined;
+            continue;
+        }
+        if (fence) continue;
+        const found = line.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+        if (found?.[1] && found[2])
+            headings.push({
+                line: index,
+                level: found[1].length,
+                text: found[2],
+            });
+    }
+    const wanted = anchorOf(heading);
+    const start = headings.find((entry) => anchorOf(entry.text) === wanted);
+    if (!start) {
+        throw new ContentError(
+            "NOT_FOUND",
+            `"${title}" has no heading "${heading}".`,
+            {
+                suggestion: `Its headings: ${headings
+                    .filter((entry) => entry.level > 1)
+                    .map((entry) => entry.text)
+                    .join(
+                        "; ",
+                    )}. Call again with one of them, or without heading for the whole page.`,
+            },
+        );
+    }
+    const next = headings.find(
+        (entry) => entry.line > start.line && entry.level <= start.level,
+    );
+    return lines
+        .slice(start.line, next?.line ?? lines.length)
+        .join("\n")
+        .trim();
 }
 
 export function formatPage(
@@ -515,20 +760,51 @@ export function formatPage(
     page: Page,
     markdown: string,
     site: string,
+    options: {
+        framework?: string | undefined;
+        heading?: string | undefined;
+    } = {},
 ): string {
+    const { framework, heading } = options;
     const kind =
         project.kind === "registry"
             ? componentTag()
             : libraryTag(
                   page.api
-                      ? [pagePackage(project, page) ?? project.slug]
-                      : project.packages.map((pkg) => pkg.name),
+                      ? pagePackages(project, page, framework)
+                      : (adapterPackage(project, framework) ?? "") !== ""
+                        ? [adapterPackage(project, framework) as string]
+                        : project.packages.map((pkg) => pkg.name),
               );
-    return [
-        `Source: ${absolute(site, page.url)} (${project.title} › ${page.section}) ${kind}`,
+    const body = heading
+        ? pagePart(markdown, heading, page.title)
+        : markdown.trim();
+    const lines = [
+        `Source: ${absolute(site, page.url)} (${project.title} › ${page.section}${framework && page.frameworkMarkdown?.[framework] ? `, for ${framework}` : ""}) ${kind}`,
         "",
-        markdown.trim(),
-    ].join("\n");
+        body,
+    ];
+    // An API page read for a framework that has its own reference: say where it is.
+    const own = frameworkApiPage(project, framework);
+    if (
+        framework &&
+        page.api &&
+        own &&
+        own.path !== page.path &&
+        sectionPackages(page.section).some((pkg) =>
+            project.packages.some(
+                (known) => known.name === pkg && known.role === "adapter",
+            ),
+        )
+    ) {
+        lines.push(
+            "",
+            "---",
+            "",
+            `For ${framework}, ${own.title} (${own.path}) is the reference of \`${adapterPackage(project, framework) ?? framework}\`, and says how this page's props map: get_api { project: "${project.slug}", name: "${own.path}" }.`,
+        );
+    }
+    return lines.join("\n");
 }
 
 export function formatInstall(
@@ -569,6 +845,16 @@ export function formatInstall(
             libraries.set(project.slug, entry);
         }
         for (const other of found.slice(1)) {
+            // A Fragiola UI component is no option for a framework it is not written for.
+            if (
+                framework !== undefined &&
+                other.type === "component" &&
+                other.project.frameworks.length > 0 &&
+                !other.project.frameworks.includes(
+                    framework.trim().toLowerCase(),
+                )
+            )
+                continue;
             alsoNamed.push(
                 other.type === "component"
                     ? `"${name}" is also a Fragiola UI component (source code): \`${addCommand([registryName(other.component, registry?.namespace)])}\`.`
