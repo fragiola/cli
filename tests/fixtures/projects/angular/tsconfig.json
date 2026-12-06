@@ -1,0 +1,11 @@
+/* To learn more about Typescript configuration file: https://angular.dev/reference/configs/workspace-config. */
+{
+    "compileOnSave": false,
+    "compilerOptions": {
+        "strict": true,
+        // the registry's imports
+        "paths": {
+            "#/*": ["./src/app/*"]
+        }
+    }
+}

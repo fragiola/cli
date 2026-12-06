@@ -1,0 +1,7 @@
+{
+    "compilerOptions": {
+        /* Vite keeps the alias here, mirrored in vite.config.ts */
+        "paths": { "~/*": ["./src/*"] }
+    },
+    "include": ["src"]
+}

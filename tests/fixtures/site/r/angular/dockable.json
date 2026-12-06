@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "dockable",
+    "type": "registry:ui",
+    "title": "Dockable",
+    "description": "A styled dockable layout on @fragiola/dockable-react. (angular)",
+    "dependencies": ["@fragiola/dockable-angular"],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/angular/component/dockable.ts",
+            "type": "registry:ui",
+            "target": "@ui/dockable.ts",
+            "content": "// dockable for angular (fixture)\n"
+        }
+    ]
+}

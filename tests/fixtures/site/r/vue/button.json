@@ -1,0 +1,16 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "button",
+    "type": "registry:ui",
+    "title": "Button",
+    "dependencies": ["reka-ui"],
+    "registryDependencies": ["@fragiola/clickable", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/vue/ui/button.vue",
+            "type": "registry:ui",
+            "target": "@ui/button.vue",
+            "content": "<script setup lang=\"ts\">\nimport Clickable from \"#/components/atoms/clickable.vue\";\nimport { cn } from \"#/lib/cn\";\n</script>\n"
+        }
+    ]
+}

@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "theme",
+    "type": "registry:theme",
+    "title": "Theme",
+    "description": "The base theme: palettes and tokens. (angular)",
+    "dependencies": [],
+    "registryDependencies": [],
+    "files": [
+        {
+            "path": "registry/angular/theme/theme.ts",
+            "type": "registry:theme",
+            "target": "@components/atoms/theme.ts",
+            "content": "// theme for angular (fixture)\n"
+        }
+    ]
+}

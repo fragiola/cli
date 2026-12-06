@@ -1,0 +1,17 @@
+{
+    "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+    "name": "button",
+    "type": "registry:ui",
+    "title": "Button",
+    "description": "A button.",
+    "dependencies": ["clsx@2.1.1"],
+    "registryDependencies": ["@fragiola/clickable", "@fragiola/cn"],
+    "files": [
+        {
+            "path": "registry/ui/button.tsx",
+            "type": "registry:ui",
+            "target": "@ui/button.tsx",
+            "content": "import { Clickable } from \"@/components/atoms/clickable\";\nimport { cn } from \"@/lib/cn\";\n\nexport function Button() {\n    return <Clickable className={cn(\"button\")} />;\n}\n"
+        }
+    ]
+}
