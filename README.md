@@ -120,11 +120,13 @@ in Vue and React projects. It never asks anything:
   `@fragiola` under `registries`.
 - **`components.json`.** shadcn's and shadcn-vue's shape (`aliases`, `tailwind.css`,
   `registries`). Without one, it writes a minimal file for the framework: aliases under `#/` in
-  Angular (`#/components` → `src/app/components`, `#/lib` → `src/app/lib`), under `@/` elsewhere.
+  Angular, under `@/` elsewhere, both resolved from `src/` (add `"#/*": ["./src/*"]` to
+  `tsconfig.json` in Angular).
 - **Files.** Each item and its registry dependencies, once each, dependencies first. A file goes to
   its target (`@ui/`, `@components/`, `@lib/`, `@hooks/` under the aliases' folders, which the
-  tsconfig `paths` resolve), with the registry's `#/` and `@/` imports rewritten to the project's
-  aliases. When no `paths` entry maps an alias, it says which one to add.
+  tsconfig `paths` resolve), any other target (a block's `components/blocks/…`) under the folder
+  the aliases' root maps to, with the registry's `#/` and `@/` imports rewritten to the project's
+  aliases. When no `paths` entry maps an alias, it falls back to `src/` and says which one to add.
 - **Changed files.** A file that differs from the registry's is kept and listed; `--overwrite`
   replaces it. Running the same command twice changes nothing.
 - **Packages.** The items' `dependencies` and `devDependencies` the project does not list yet,

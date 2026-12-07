@@ -79,7 +79,7 @@ export type AliasDirs = {
     ui: string;
     lib: string;
     hooks: string;
-    /** Where a plain target goes: `src/` when the project has one, else the root. */
+    /** Where a plain target goes: the folder the aliases' common root maps to, else `src/` when the project has one, else the root. */
     src: string;
     /** Aliases no path mapping knows, with the folder used and the mapping to add. */
     notes: string[];
@@ -92,24 +92,20 @@ function aliasRoot(alias: string): string | undefined {
 
 /**
  * The folder each alias writes to. A path mapping of the project's tsconfig
- * decides (`"@/*": ["./src/*"]`); an alias none maps falls back to the
- * framework's source root (`src/app` in Angular, `src` elsewhere, else the
- * project root) and is reported, so the project can add the mapping its
- * imports need.
+ * decides (`"#/*": ["./src/*"]`); an alias none maps falls back to the
+ * project's source root (`src/` when it has one, else the project root, in
+ * every framework) and is reported, so the project can add the mapping its
+ * imports need. A plain target (`components/blocks/…`) goes where the
+ * aliases' common root (`#/`, `@/`) points, so the imports the registry's
+ * files make through that root (`#/components/blocks/…`) find it.
  */
 export async function resolveAliasDirs(
     root: string,
-    framework: string,
     aliases: Required<Aliases>,
 ): Promise<AliasDirs> {
     const mappings = await readPathMappings(root);
     const hasSrc = await exists(join(root, "src"));
-    const sourceRoot =
-        framework === "angular"
-            ? join(root, "src", "app")
-            : hasSrc
-              ? join(root, "src")
-              : root;
+    const sourceRoot = hasSrc ? join(root, "src") : root;
     const missing = new Set<string>();
     const dirOf = (alias: string): string => {
         const found = mapped(alias, mappings);
@@ -127,6 +123,11 @@ export async function resolveAliasDirs(
         lib: dirOf(aliases.lib),
         hooks: dirOf(aliases.hooks),
     };
+    const common = aliases.components.replace(/\/components$/, "");
+    const plain =
+        common === aliases.components
+            ? sourceRoot
+            : (mapped(common, mappings) ?? sourceRoot);
     const target = `./${relative(root, sourceRoot) || "."}/*`.replace(
         "/./",
         "/",
@@ -135,5 +136,5 @@ export async function resolveAliasDirs(
         (sigil) =>
             `No tsconfig path maps "${sigil}/": add "paths": { "${sigil}/*": ["${target}"] } to compilerOptions in tsconfig.json so the copied imports resolve.`,
     );
-    return { ...dirs, src: hasSrc ? join(root, "src") : root, notes };
+    return { ...dirs, src: plain, notes };
 }
