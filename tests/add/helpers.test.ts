@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
+import { resolveAliasDirs } from "../../src/lib/project/aliases.ts";
 import { defaultAliases } from "../../src/lib/project/components-json.ts";
 import {
     addArguments,
@@ -192,6 +193,65 @@ describe("the fragiola add binary", () => {
         } finally {
             await rm(dir, { recursive: true, force: true });
             await site.close();
+        }
+    });
+});
+
+describe("resolveAliasDirs", () => {
+    const block = {
+        path: "x/dashboard-01.ts",
+        target: "components/blocks/dashboard-01/dashboard-01.ts",
+    };
+    const inProject = async (tsconfig: string | undefined) => {
+        const root = await mkdtemp(join(tmpdir(), "fragiola-dirs-"));
+        await mkdir(join(root, "src"));
+        if (tsconfig) await writeFile(join(root, "tsconfig.json"), tsconfig);
+        return root;
+    };
+
+    it("puts every alias and a plain target under src/ when #/ is not mapped, and suggests ./src/*", async () => {
+        const root = await inProject(undefined);
+        try {
+            const dirs = await resolveAliasDirs(
+                root,
+                defaultAliases("angular"),
+            );
+            expect(dirs.components).toBe(join(root, "src/components"));
+            expect(dirs.lib).toBe(join(root, "src/lib"));
+            expect(targetPath(block, root, dirs)).toBe(
+                join(
+                    root,
+                    "src/components/blocks/dashboard-01/dashboard-01.ts",
+                ),
+            );
+            expect(dirs.notes).toEqual([
+                'No tsconfig path maps "#/": add "paths": { "#/*": ["./src/*"] } to compilerOptions in tsconfig.json so the copied imports resolve.',
+            ]);
+        } finally {
+            await rm(root, { recursive: true, force: true });
+        }
+    });
+
+    it("writes a plain target where #/ maps, beside the components its imports name", async () => {
+        const root = await inProject(
+            '{ "compilerOptions": { "paths": { "#/*": ["./src/app/*"] } } }',
+        );
+        try {
+            const dirs = await resolveAliasDirs(
+                root,
+                defaultAliases("angular"),
+            );
+            expect(dirs.components).toBe(join(root, "src/app/components"));
+            // dashboard-01 imports "#/components/blocks/dashboard-01/…".
+            expect(targetPath(block, root, dirs)).toBe(
+                join(
+                    root,
+                    "src/app/components/blocks/dashboard-01/dashboard-01.ts",
+                ),
+            );
+            expect(dirs.notes).toEqual([]);
+        } finally {
+            await rm(root, { recursive: true, force: true });
         }
     });
 });

@@ -228,11 +228,13 @@ describe("fragiola add in an Angular project", () => {
             '{ "compilerOptions": {} }',
         );
         const { result, printed } = await add(dir, ["cn"]);
+        // The same root Fragiola UI's installation docs map, and the one a
+        // plain target (components/blocks/…) is written under.
         expect(result.files).toEqual([
-            { path: "src/app/lib/cn.ts", action: "create" },
+            { path: "src/lib/cn.ts", action: "create" },
         ]);
         expect(printed[0]).toContain(
-            'Note: No tsconfig path maps "#/": add "paths": { "#/*": ["./src/app/*"] } to compilerOptions in tsconfig.json',
+            'Note: No tsconfig path maps "#/": add "paths": { "#/*": ["./src/*"] } to compilerOptions in tsconfig.json',
         );
     });
 });

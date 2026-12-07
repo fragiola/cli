@@ -129,7 +129,7 @@ export async function addItems(options: AddOptions): Promise<AddResult> {
             source.componentsJson,
         );
     const aliases = projectAliases(framework, config);
-    const dirs = await resolveAliasDirs(root, framework, aliases);
+    const dirs = await resolveAliasDirs(root, aliases);
     const resolved = await walkItems(options.items, source, existing, client);
     const items = resolved.map(({ item }) => item);
 
