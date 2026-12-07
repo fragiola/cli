@@ -1,5 +1,13 @@
 # fragiola
 
+## 0.3.0
+
+### Minor Changes
+
+- [#26](https://github.com/fragiola/cli/pull/26) [`a4904dd`](https://github.com/fragiola/cli/commit/a4904dd3fc489c6b1dbf8c1504fb34127a43c44e) Thanks [@maurodesouza](https://github.com/maurodesouza)! - `fragiola add <items...>` installs Fragiola UI items from fragiola.com's registry for the project's framework, the way shadcn does in React and shadcn-vue in Vue: Angular (and Vue and React) projects get each item and its registry dependencies, with the registry's `#/` imports rewritten to the project's aliases, its npm packages through the project's package manager, and its CSS. It detects the framework (`--framework` overrides it), reads or creates `components.json`, keeps locally changed files unless `--overwrite`, and `--dry-run` lists what would happen.
+  
+  `fragiola mcp` reads the agent index's `registry.frameworks` and each component's `install` (site contract v1.10): `get_component` takes `framework` and gives that framework's add command, files and packages, or every framework's command without it; `get_install_command` gives each framework's `components.json` entry and command; `list_projects` names each framework's command.
+
 ## 0.2.0
 
 ### Minor Changes
