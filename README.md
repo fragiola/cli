@@ -1,3 +1,5 @@
+https://github.com/user-attachments/assets/82e33c7b-1e34-446f-a0f7-8837fa1f6284
+
 # fragiola
 
 The Fragiola CLI. `fragiola add` installs Fragiola UI components in Angular (and Vue and React)
