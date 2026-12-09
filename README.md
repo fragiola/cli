@@ -41,6 +41,10 @@
   <a href="https://www.npmjs.com/package/fragiola" target="_blank">
     <img src="https://img.shields.io/npm/dm/fragiola?color=cb3837" alt="Badge showing the package downloads per month"/>
   </a>
+
+  <a href="https://github.com/fragiola/cli/blob/main/LICENSE" target="_blank">
+    <img src="https://img.shields.io/github/license/fragiola/cli?color=f85149" alt="Badge showing project license type"/>
+  </a>
 </p>
 
 <p align="center">
